@@ -1,39 +1,152 @@
 # Career Intelligence
+### A focused job discovery and career-market intelligence platform for data professionals
 
-A specialised job discovery, matching and market-intelligence platform for data careers.
+Career Intelligence is being built to help people find relevant opportunities in **Data Analytics, Data Engineering, Data Science and Business Intelligence (BI)**.
 
-## Career focus
-- Data Analytics
-- Data Engineering
-- Data Science
-- Business Intelligence (BI)
+Instead of searching every kind of job, the platform focuses on roles where working with data is a meaningful part of the job. It will collect vacancies from permitted sources, organise and classify them, help candidates understand how well a role fits their skills, and show what the data-job market is asking for.
 
-Supports graduate through experienced roles across South Africa and international markets. Jobs are classified using responsibilities and skills, not titles alone, and may belong to multiple categories.
+**Our goal:** make it easier to discover relevant data careers, understand the skills employers are seeking, and manage applications in one place.
 
-## Current project stage
-**Foundation implemented:** formal requirements, initial PostgreSQL schema, classification policy, deterministic multi-label classifier baseline and unit tests. Job ingestion, database integration, matching, dashboard and cloud deployment remain planned work.
+---
+
+## Who is it for?
+
+- People starting their careers, including graduates, interns and entry-level applicants.
+- Junior and intermediate professionals looking for their next opportunity.
+- More experienced data professionals exploring senior, lead or specialist roles.
+
+The platform will cover **South Africa and international opportunities**. It will distinguish roles based in a country from remote roles that are genuinely open to applicants worldwide. A job labelled “remote” will not automatically be treated as open to every country.
+
+## The four career areas
+
+| Career area | Examples of roles | What we look for |
+|---|---|---|
+| **Data Analytics** | Data Analyst, Reporting Analyst, Data Quality Analyst | Analysing data, finding trends, answering business questions and communicating insights |
+| **Data Engineering** | Data Engineer, Analytics Engineer, ETL Developer | Building data pipelines, integrating sources and maintaining data platforms |
+| **Data Science** | Data Scientist, ML Analyst, Predictive Analytics Analyst | Statistics, experimentation, predictive models and machine learning |
+| **Business Intelligence (BI)** | BI Analyst, BI Developer, Insights Analyst | Dashboards, KPIs, reporting systems and business intelligence tools |
+
+A vacancy can fit more than one area. We classify jobs using their responsibilities and required skills—not just their job title. For example, an Analytics Engineer role may be classified as both Data Engineering and BI.
+
+---
+
+## How the platform will work
+
+<pre>
+Permitted job sources
+        ↓
+1. Collect vacancies
+        ↓
+2. Validate, clean and standardise data
+        ↓
+3. Detect duplicates and update existing vacancies
+        ↓
+4. Classify roles and extract skills
+        ↓
+5. Store structured vacancies in PostgreSQL
+        ↓
+6. Match jobs to candidate preferences and skills
+        ↓
+7. Present job discovery, application tools and market insights
+</pre>
+
+### Daily job updates
+
+Job opportunities change constantly, so freshness is a core requirement—not an optional extra.
+
+Once the ingestion service is implemented and deployed, it will:
+- Run automatically at least once every day (target: around 06:00 South African time).
+- Check connected sources for newly published and changed vacancies.
+- Update existing records rather than repeatedly inserting the same job.
+- Mark vacancies closed or expired when reliable source evidence is available.
+- Record when each source was last checked and when it last synced successfully.
+- Report failed sources and retry temporary errors.
+- Allow an on-demand refresh where appropriate.
+
+**Important project status:** daily updates are part of the agreed design, but they are not live yet. The repository currently contains the requirements, database foundation and first classification code. Automated ingestion, source connections, scheduling and the user dashboard still need to be built. A scheduled run also cannot guarantee that every job publisher exposes new vacancies every day.
+
+---
+
+## What we are building
+
+| Component | Purpose | Planned technology |
+|---|---|---|
+| Job collection | Connect to permitted job APIs and feeds | Python, Requests and source-specific adapters |
+| Data processing | Validate, clean, standardise and deduplicate vacancy records | Python, Pandas, Pydantic |
+| Database | Store source records, jobs, skills, categories and applications | PostgreSQL |
+| Job classification | Identify analytics, engineering, science and BI roles | Explainable Python rules, then evaluated NLP/ML |
+| Job matching | Rank opportunities against candidate skills and preferences | Python; later hybrid rule-based and semantic matching |
+| Daily automation | Run scheduled refreshes and record pipeline health | Cloud scheduler/workflow runner |
+| User interface | Present vacancies, recommendations and insights | Streamlit |
+| Testing and deployment | Verify reliability and host the application | pytest, GitHub Actions, Docker and cloud hosting |
+
+---
+
+## Project roadmap
+
+We are developing the platform in stages so that each part can be tested before the next is added.
+
+| Stage | What we will deliver | Status |
+|---|---|---|
+| **1. Product definition** | Define the audience, career categories, geographic coverage and requirements | <badge color="success">Completed</badge> |
+| **2. Project foundation** | Set up GitHub structure, documentation and initial PostgreSQL schema | <badge color="success">Completed</badge> |
+| **3. Classification foundation** | Build the first explainable multi-category classifier and unit tests | <badge color="success">Initial version committed</badge> |
+| **4. Job ingestion** | Connect permitted sources and collect real vacancy records | <badge color="warning">Next</badge> |
+| **5. Data engineering pipeline** | Clean, validate, deduplicate and store vacancies | Planned |
+| **6. Daily automation** | Schedule refreshes, retries, monitoring and vacancy lifecycle updates | Planned |
+| **7. Candidate matching** | Compare vacancies with skills, experience and preferences | Planned |
+| **8. Dashboard and insights** | Build job discovery, application tracking and market analytics | Planned |
+| **9. Cloud deployment** | Deploy the platform and verify scheduled operation | Planned |
+
+---
+
+## Current repository structure
+
+```text
+Career-Intelligence-Tool/
+├── .github/
+│   └── workflows/          # Automated test workflow
+├── classification/
+│   ├── __init__.py
+│   └── rules.py             # Initial job classification logic
+├── database/
+│   └── schema.sql           # Initial PostgreSQL schema
+├── docs/
+│   ├── requirements.md     # Formal product requirements
+│   └── classification-rules.md
+├── tests/
+│   └── test_classification.py
+└── README.md
+```
+
+## Current implementation status
+
+The repository currently includes:
+- Defined product scope and functional requirements.
+- Four data-career categories and multi-label classification rules.
+- An initial relational database design for vacancies, sources, skills, candidates, preferences, matches and applications.
+- A first deterministic classifier with unit tests.
+- A GitHub Actions workflow configured to run the Python tests.
+
+The live job connectors, daily scheduler, PostgreSQL integration, matching engine and dashboard are **not yet implemented**. We will update this README as each milestone is delivered and verified.
+
+## Project principles
+
+1. **Relevant over broad:** focus on genuine data-related opportunities.
+2. **Evidence-based classification:** use responsibilities and skills, not keyword matching alone.
+3. **Freshness with transparency:** show when data was last updated and identify source failures.
+4. **Explainable matching:** show why a role is recommended; never present a match score as a guarantee of employment.
+5. **Responsible assistance:** never invent a candidate's skills or qualifications; keep the candidate in control of applications.
+6. **Responsible data collection:** use permitted sources, follow their terms and rate limits, and protect personal information.
 
 ## Documentation
-- [Product requirements](docs/requirements.md)
-- [PostgreSQL schema](database/schema.sql)
+
+- [Formal product requirements](docs/requirements.md)
+- [Database schema](database/schema.sql)
 - [Job classification rules](docs/classification-rules.md)
 
-## Code structure
-- `classification/rules.py` — explainable baseline job classifier.
-- `tests/test_classification.py` — classification unit tests.
-- `database/schema.sql` — initial relational schema.
+## Follow the project
 
-## Planned architecture
-Permitted job sources → raw records → validation and normalisation → canonical PostgreSQL data → classification and matching → candidate dashboard, application tracking and market analytics.
+**Repository:** https://github.com/blvssng/Career-Intelligence-Tool
 
-## Technology direction
-Python, PostgreSQL, SQLAlchemy, Pandas, Pydantic, pytest, Streamlit and Docker. NLP/ML components will be introduced after a reliable baseline pipeline is in place.
-
-## Principles
-- Preserve source provenance and separate raw records from canonical jobs.
-- Explain classification and recommendation decisions.
-- Treat match scores as ranking aids, not hiring probabilities.
-- Never assume every remote role is worldwide.
-- Require human review before application content is submitted.
-- Never commit API keys, private CVs or personal application records.
-- Respect source terms, rate limits and access controls.
+Career Intelligence is an evolving portfolio project demonstrating data engineering foundations, data quality, database design, explainable classification, automation and applied analytics. The roadmap and implementation status will be kept up to date as the project progresses.
