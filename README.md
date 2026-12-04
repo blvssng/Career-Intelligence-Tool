@@ -17,6 +17,25 @@ Instead of searching every kind of job, the platform focuses on roles where work
 
 The platform will cover **South Africa and international opportunities**. It will distinguish roles based in a country from remote roles that are genuinely open to applicants worldwide. A job labelled “remote” will not automatically be treated as open to every country.
 
+## Geographic and remote-job priorities
+
+The platform covers South Africa and international opportunities. For **remote vacancies**, the initial recommendation priority is:
+
+1. United States
+2. United Kingdom
+3. Europe
+4. All other countries worldwide
+
+This is a ranking preference, **not a country exclusion**. Opportunities from every other country remain eligible for collection and discovery.
+
+We will distinguish genuinely global remote roles from country- or region-restricted remote roles. A vacancy labelled "remote" will not automatically be treated as open to applicants in South Africa or worldwide. The platform will retain the location eligibility stated by the source and mark it as unknown when the evidence is insufficient.
+
+## Phase 2: Job source strategy
+
+The first source candidates are Jobicy (public remote-jobs API) and We Work Remotely (public RSS feeds). Both provide ways to access listings without a paid subscription, subject to their attribution, linking and fair-use requirements. We will add sources one at a time, test their data quality and preserve links to the original vacancy.
+
+See [Job Source Strategy](docs/source-strategy.md) for the source evaluation, access conditions, geographic rules and integration decisions. Provider terms and free-tier limits will be rechecked before deployment.
+
 ## The four career areas
 
 | Career area | Examples of roles | What we look for |
