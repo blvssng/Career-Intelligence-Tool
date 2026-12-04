@@ -36,6 +36,18 @@ The first source candidates are Jobicy (public remote-jobs API) and We Work Remo
 
 See [Job Source Strategy](docs/source-strategy.md) for the source evaluation, access conditions, geographic rules and integration decisions. Provider terms and free-tier limits will be rechecked before deployment.
 
+## Geographic coverage and remote priorities
+
+South Africa is a **dedicated local market**, not an afterthought. We will collect South African on-site, hybrid and remote vacancies, including city-level opportunities where sources support them. Separately, we will collect international remote roles that explicitly accept applicants in South Africa.
+
+For international remote recommendations, the location ranking is:
+1. United States
+2. United Kingdom
+3. Europe
+4. All other countries worldwide
+
+This ranking is a preference, not an exclusion. All other countries remain searchable. We distinguish worldwide remote roles from country- or region-restricted roles; "remote" alone does not mean a role accepts applicants in South Africa.
+
 ## The four career areas
 
 | Career area | Examples of roles | What we look for |
