@@ -157,6 +157,7 @@ The repository currently includes:
 - Four data-career categories and multi-label classification rules.
 - An initial relational database design for vacancies, sources, skills, candidates, preferences, matches and applications.
 - A first deterministic classifier with unit tests.
+- An initial candidate-profile structure validator, fictional sample profile and tests for evidence references, categories, dates and preferences.
 - A GitHub Actions workflow configured to run the Python tests.
 
 The live job connectors, daily scheduler, PostgreSQL integration, matching engine and dashboard are **not yet implemented**. We will update this README as each milestone is delivered and verified.
@@ -175,6 +176,9 @@ The live job connectors, daily scheduler, PostgreSQL integration, matching engin
 - [Formal product requirements](docs/requirements.md)
 - [Database schema](database/schema.sql)
 - [Job classification rules](docs/classification-rules.md)
+- [Candidate profile and master CV design](docs/candidate-profile-and-master-cv.md)
+- [Fictional candidate profile example](examples/sample_candidate_profile.json)
+- Candidate profile structure validator: `candidate_profile/validation.py`
 
 ## Follow the project
 
