@@ -1,0 +1,65 @@
+import unittest
+
+from classification.rules import classify_job
+
+
+class ClassificationTests(unittest.TestCase):
+    def categories(self, title, description, skills=()):
+        return {result.category for result in classify_job(title, description, skills)}
+
+    def test_data_analyst_role_is_analytics(self):
+        found = self.categories(
+            "Data Analyst",
+            "Analyse datasets, investigate trends and communicate business insights.",
+            ["Excel", "data visualisation"],
+        )
+        self.assertIn("analytics", found)
+
+    def test_data_engineer_role_is_engineering(self):
+        found = self.categories(
+            "Data Engineer",
+            "Build data pipelines and maintain data ingestion and transformation.",
+            ["Apache Airflow", "dbt"],
+        )
+        self.assertIn("engineering", found)
+
+    def test_data_scientist_role_is_science(self):
+        found = self.categories(
+            "Data Scientist",
+            "Develop machine learning models and perform model evaluation.",
+            ["scikit-learn", "experimental design"],
+        )
+        self.assertIn("science", found)
+
+    def test_bi_role_is_business_intelligence(self):
+        found = self.categories(
+            "BI Analyst",
+            "Develop dashboards and KPI reporting for management reporting.",
+            ["Power BI", "DAX"],
+        )
+        self.assertIn("bi", found)
+
+    def test_generic_software_engineer_is_not_classified_from_python_alone(self):
+        found = self.categories(
+            "Software Engineer",
+            "Build and maintain web services and application features.",
+            ["Python", "PostgreSQL"],
+        )
+        self.assertEqual(found, set())
+
+    def test_analytics_engineer_can_have_multiple_categories(self):
+        found = self.categories(
+            "Analytics Engineer",
+            "Build data pipelines and data warehouse transformations. "
+            "Develop dashboards and semantic models for business intelligence.",
+            ["dbt", "Power BI"],
+        )
+        self.assertIn("engineering", found)
+        self.assertIn("bi", found)
+
+    def test_low_evidence_category_is_not_returned(self):
+        self.assertEqual(self.categories("Analyst", "Works with data."), set())
+
+
+if __name__ == "__main__":
+    unittest.main()
