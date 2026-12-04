@@ -10,13 +10,18 @@ A specialised job discovery, matching and market-intelligence platform for data 
 
 Supports graduate through experienced roles across South Africa and international markets. Jobs are classified using responsibilities and skills, not titles alone, and may belong to multiple categories.
 
-## Project stage
-**Requirements and foundational database design.** Application code, ingestion connectors, matching and dashboard features will be implemented incrementally and tested as they are added.
+## Current project stage
+**Foundation implemented:** formal requirements, initial PostgreSQL schema, classification policy, deterministic multi-label classifier baseline and unit tests. Job ingestion, database integration, matching, dashboard and cloud deployment remain planned work.
 
 ## Documentation
 - [Product requirements](docs/requirements.md)
 - [PostgreSQL schema](database/schema.sql)
 - [Job classification rules](docs/classification-rules.md)
+
+## Code structure
+- `classification/rules.py` — explainable baseline job classifier.
+- `tests/test_classification.py` — classification unit tests.
+- `database/schema.sql` — initial relational schema.
 
 ## Planned architecture
 Permitted job sources → raw records → validation and normalisation → canonical PostgreSQL data → classification and matching → candidate dashboard, application tracking and market analytics.
