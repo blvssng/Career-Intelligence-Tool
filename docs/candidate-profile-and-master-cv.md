@@ -2,77 +2,88 @@
 
 ## Purpose
 
-Career Intelligence will use one structured candidate profile as the source of truth for job matching and application-document preparation. A master CV is the human-readable representation of that profile; it is not a collection of separate, conflicting CVs.
+Career Intelligence uses one structured candidate profile as the source of truth for explainable job matching and application-document preparation. The master CV is the human-readable representation of that profile. Tailored CVs are controlled, vacancy-specific views of the same verified facts.
 
-The candidate controls the facts stored in the profile and reviews every tailored document before use.
+The candidate owns and reviews the facts stored in the profile and approves every tailored document before use.
 
-## Core workflow
+## Evidence model
 
-1. **Build the master profile.** Capture contact details, location, work authorisation, education, qualifications, work history, projects, skills, tools, certifications, languages and verified achievements.
-2. **Record evidence.** Where possible, link each skill or achievement to a role, project, qualification or other candidate-provided evidence. Record proficiency and experience level only when the candidate confirms them.
-3. **Set job preferences.** Store target career areas, seniority, preferred work arrangements, salary expectations if supplied, and geographic preferences. South African vacancies remain a dedicated market. International remote eligibility must be explicit.
-4. **Analyse a vacancy.** Extract essential and desirable requirements, responsibilities, seniority, work arrangement and applicant-location restrictions.
-5. **Prepare a tailored version.** Select and reorder relevant verified experience and skills. Tailoring may change emphasis, wording and order, but must not create or inflate qualifications, job titles, dates, responsibilities, tools or outcomes.
-6. **Show the changes.** Provide a comparison against the master CV, identify any requirement not supported by the profile, and flag information the candidate needs to confirm.
-7. **Candidate approval.** The candidate reviews and exports the tailored CV and any cover letter. No application is submitted merely because a document was generated.
+Every material profile claim should be traceable to one or more evidence records. The initial evidence types are:
+
+- `resume`: information stated in a candidate-provided CV.
+- `portfolio`: a project, demonstration or case study published by the candidate.
+- `candidate_confirmation`: a fact the candidate has explicitly confirmed.
+
+Evidence records identify the source and, where practical, a section or project. They do not imply independent third-party verification. A candidate-confirmed achievement is recorded as candidate-confirmed, not externally audited.
+
+The profile distinguishes:
+
+1. **Professional evidence:** employment, qualifications and workplace achievements.
+2. **Project evidence:** work demonstrated in portfolio projects, including methods, tools, datasets and outcomes.
+3. **Career direction:** target roles and developing capabilities. These are preferences, not claims of established professional experience.
+
+Skills should link to evidence. Proficiency is optional and must not be inferred from a tool merely appearing in a project.
+
+## Profile workflow
+
+1. Import or enter candidate-confirmed facts.
+2. Attach evidence references to experience, projects, achievements and skills.
+3. Review uncertain or unsupported fields with the candidate.
+4. Set career targets, seniority preferences, work arrangements and geographic preferences.
+5. Analyse vacancies for responsibilities, essential/desirable skills, seniority and applicant-location eligibility.
+6. Generate explainable match results, showing supported requirements separately from missing or unconfirmed evidence.
+7. Prepare tailored CV and cover-letter drafts by selecting and reordering verified facts.
+8. Show changes against the master CV and require candidate approval before export or application.
 
 ## Data model
 
-The candidate profile should be stored separately from public vacancy data and include:
+The initial profile format contains:
 
-- candidate_identity: name and contact details supplied by the candidate.
-- candidate_location: country/city and work-authorisation information supplied by the candidate.
-- education: institution, qualification, field, dates and completion status.
-- experience: employer/project, role, dates, responsibilities and achievements.
-- projects: project name, context, contribution, tools, outcomes and evidence.
-- skills: skill name, category, candidate-confirmed proficiency and evidence references.
-- certifications: issuer, credential, date and verification link where available.
-- preferences: target roles, categories, seniority, locations and work arrangements.
-- document_versions: generated CV/cover-letter versions, vacancy reference, creation time and candidate approval status.
+- `identity`: display name and broad location; private contact details are deliberately excluded from the public sample.
+- `career_targets`: target categories and role titles.
+- `education`: institution, qualification, field, dates and completion status.
+- `experience`: employer, role, dates, responsibilities and achievements.
+- `projects`: project context, contribution, tools, outcomes and evidence.
+- `skills`: skill name, category, optional candidate-confirmed proficiency and evidence references.
+- `certifications`: credential, issuer, date and verification link where available.
+- `evidence`: source type, source label and locator.
+- `preferences`: seniority, work arrangements and geographic preferences.
 
-Do not store sensitive information that is not necessary for matching or application preparation. Do not infer protected or sensitive personal characteristics.
+The Python validator checks required fields, allowed categories, date formats and evidence references. It is a structural integrity check, not a fact-checking system.
 
 ## Privacy and repository rules
 
-- Never commit the candidate's real CV, contact details, employment records, credentials or private application history to the public GitHub repository.
-- Keep real candidate data in a private local file, private database or properly secured application storage. The implementation must choose and document one storage method before collecting real data.
-- Add private-data paths and local secret files to .gitignore; keep a safe example profile with fictional data for tests and demos.
+- Never commit a real CV, contact details, employment records, credentials, private application history or an identifiable candidate profile to the public repository.
+- Public examples and tests must use clearly fictional data.
+- Real candidate data must remain in a private local file or properly secured private storage. Do not collect it in the public demo.
+- Private profile paths, uploads and local secrets are excluded by `.gitignore`.
 - Store API keys and database credentials in environment variables or platform secrets, never in source code.
-- Provide a way to inspect, export and delete candidate data before treating the product as a multi-user service.
-- Do not send a CV to an external AI provider or third party without explicit disclosure and user consent. The initial R0 version should use local deterministic logic for profile structuring and document assembly where practical.
+- Provide inspect, export and delete controls before treating the product as a multi-user service.
+- Do not send CVs to an external AI provider or third party without explicit disclosure and consent. The initial R0 version should use local deterministic logic where practical.
 
-## Matching rules
+## Matching and application integrity
 
-A match result should explain:
-- skills supported by the candidate profile;
-- essential requirements not yet evidenced;
-- relevant experience and projects;
-- seniority alignment;
-- location and work-authorisation eligibility;
-- work-arrangement fit; and
-- any missing or uncertain information.
+A match result should explain supported skills, essential requirements not yet evidenced, relevant experience/projects, seniority alignment, location/work-authorisation eligibility, work-arrangement fit and uncertainty.
 
-A match score is a prioritisation aid, not a prediction of hiring success. Missing evidence is not proof that the candidate lacks a skill; it should be labelled as unconfirmed.
+A match score is a prioritisation aid, not a prediction of hiring success. Missing evidence is not proof that a candidate lacks a skill; label it as unconfirmed.
 
-## Application integrity
+Never fabricate skills, years of experience, qualifications, job titles, dates, responsibilities, achievements, references or screening answers. Preserve factual history. Require candidate approval for each final application package and any submission, using official candidate-facing routes and respecting employer/platform rules.
 
-- Use only candidate-confirmed facts.
-- Never fabricate skills, years of experience, qualifications, job titles, achievements, references or screening answers.
-- Preserve factual dates and employment history.
-- Mark generated wording for candidate review.
-- Require candidate approval for each final application package and any submission.
-- Use official candidate-facing application routes and respect each employer/platform's rules.
+## Repository implementation
+
+- `candidate_profile/validation.py`: standard-library profile structure and validation.
+- `examples/sample_candidate_profile.json`: fictional demonstration profile only.
+- `tests/test_candidate_profile.py`: validation tests.
+- `private_data/`: reserved for local real profile data and ignored by Git.
+
+The public repository contains no real candidate profile. The current validator does not parse a CV, verify credentials, generate a CV, or perform job matching; those are separate future capabilities.
 
 ## Delivery sequence
 
-1. Define the profile fields and privacy boundary.
-2. Add fictional sample profile data and validation tests.
-3. Implement profile import/edit/export without committing real data.
+1. Define profile fields and privacy boundary.
+2. Add a fictional sample profile and validation tests.
+3. Implement private profile import/edit/export.
 4. Build explainable job-to-profile matching.
 5. Generate vacancy-specific CV drafts and change summaries.
 6. Add cover-letter and screening-answer preparation.
 7. Add per-application review and approval in the application workspace.
-
-## Current status
-
-This document defines the intended behaviour. Candidate-profile storage, CV parsing, matching, tailoring and document export are not yet implemented. Real CV data should not be added to the repository.
