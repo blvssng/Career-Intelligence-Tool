@@ -1,48 +1,46 @@
-# Phase 2.2 — First live source connector
+# Phase 2.2 — Ingestion connector status
 
-## Implemented: Jobicy public remote-jobs API
+## South Africa is included
 
-The first connector is `ingestion/jobicy.py`. It uses Python's standard library, so it adds no third-party package and needs no API key for the public feed.
+South Africa is a dedicated collection market. The first country-specific search will use Jooble's South African API key and location query, for example `South Africa` and later selected cities such as Johannesburg, Cape Town, Durban and Pretoria. We will collect local on-site, hybrid and remote vacancies where the source provides them.
 
-Run locally:
+This is separate from international remote eligibility. A remote vacancy from another country is not considered open to a South African applicant unless the source explicitly indicates that eligibility.
+
+## Jooble adapter
+
+`ingestion/jooble.py` is a country-specific REST API adapter. It accepts a Jooble API key through the `JOOBLE_API_KEY` environment variable and defaults to the South African API base URL. It supports a configurable API URL so country-specific keys can be used for other Jooble domains.
+
+Jooble's published documentation describes country-specific API keys and a free request allowance. Check the current quota shown in your Jooble developer account before scheduling repeated queries.
+
+Run after obtaining a South African key:
 
 ```bash
-python -m ingestion.jobicy
+export JOOBLE_API_KEY="your-key"
+export JOOBLE_API_BASE_URL="https://za.jooble.org/api/"
+python -m ingestion.jooble
 ```
 
-Optional environment settings:
+Never commit the key. Use a local `.env` file (already ignored by Git) or GitHub Actions/Streamlit secrets for deployment.
 
-- `JOBICY_PAGE_SIZE`: 1–100 (default 100)
-- `JOBICY_MAX_PAGES`: number of cursor pages to request (default 1)
+## Jobicy status — permission review required
 
-The script prints JSON to standard output. It does not yet write to PostgreSQL; database persistence is a later milestone after the source record shape and validation are established.
+A Jobicy connector prototype exists in `ingestion/jobicy.py`, but it is **not approved for public production use yet**. Jobicy's published fair-use policy restricts redistribution to competing job aggregation platforms. Since Career Intelligence is intended to aggregate and rank vacancies, obtain written permission or confirm that the intended use is permitted before enabling Jobicy in the public product. Until then, treat it as a development-only adapter and do not publish its listings.
 
-## Important source coverage limitation
+## South African public-sector sources
 
-Jobicy is a **remote-only** source. It can contribute remote vacancies whose eligibility includes South Africa or worldwide, but it cannot provide comprehensive South African on-site and hybrid vacancies. The adapter preserves the provider's `jobGeo` eligibility text and never assumes that an unspecified remote role is globally eligible.
+The South African Government's Government Jobs page directs jobseekers to national/provincial department vacancy pages and the Public Service Vacancy Circular. The Department of Employment and Labour also maintains a vacancies page. These are useful official sources, but they are not a single general-purpose structured job API. Evaluate them as a separate public-sector ingestion adapter, starting with links and metadata and only extracting documents where permitted.
 
-For South African local vacancies, the next connector candidates are:
+Official references:
+- Jooble REST API: https://help.jooble.org/en/support/solutions/articles/60001448238
+- Jooble API key setup: https://help.jooble.org/en/support/solutions/articles/60000922689
+- South African Government jobs: https://www.gov.za/about-government/government-jobs
+- Department of Employment and Labour vacancies: https://www.labour.gov.za/Vacancies/Pages/Vacancies-List.aspx
+- Jobicy fair-use policy: https://github.com/Jobicy/remote-jobs-api#fair-use-and-restrictions
 
-- **Jooble South Africa:** free API access is documented as 100 requests per day per country key; a separate country-specific key is required. This needs a user-created key stored as a secret, never committed to GitHub. Review the provider's data reuse/display conditions before public display.
-- **South African Government / DPSA vacancy circulars:** official weekly public-service vacancy information, but published as circulars and departmental pages rather than a general structured job API. This is a supplementary source and may need careful PDF/HTML extraction.
-- **Department of Employment and Labour vacancies:** an official vacancy listing page, useful as a government source but not a broad private-sector vacancy feed.
+## Coverage limitations
 
-These sources do not replace commercial job boards or provide complete coverage. The project must state source coverage honestly.
+Jooble's free allowance and country-specific keys may constrain broad multi-country polling. Begin with South Africa first. Add US, UK and selected European Jooble keys only if free access and terms remain suitable. Continue to retain global remote roles from sources whose terms allow aggregation.
 
 ## Verification
 
-Tests for mapping, global-versus-restricted remote eligibility, missing required fields, cursor pagination and duplicate source IDs are in `tests/test_jobicy_ingestion.py`.
-
-Run:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-## Official documentation checked
-
-- Jobicy API: https://jobicy.com/jobs-rss-feed
-- Jobicy API implementation and examples: https://github.com/Jobicy/remote-jobs-api
-- Jooble REST API documentation: https://help.jooble.org/en/support/solutions/articles/60001448238
-- South African Government public-service vacancy circular: https://www.gov.za/about-government/government-jobs
-- Department of Employment and Labour vacancies: https://www.labour.gov.za/Vacancies/Pages/Vacancies-List.aspx
+Unit tests in `tests/test_jooble_ingestion.py` mock HTTP responses and test key handling, request structure and canonical field mapping. They do not verify live API access; a real API smoke test requires a user-created key.
