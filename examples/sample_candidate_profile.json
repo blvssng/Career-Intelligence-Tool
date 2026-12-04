@@ -1,0 +1,155 @@
+{
+  "profile_version": "1.0",
+  "profile_id": "fictional-demo-001",
+  "identity": {
+    "display_name": "Alex Example",
+    "city": "Cape Town",
+    "country_code": "ZA"
+  },
+  "headline": "Early-career data professional interested in analytics and BI",
+  "career_targets": [
+    {
+      "category": "analytics",
+      "role_title": "Junior Data Analyst",
+      "priority": 1
+    },
+    {
+      "category": "bi",
+      "role_title": "BI Analyst",
+      "priority": 2
+    },
+    {
+      "category": "engineering",
+      "role_title": "Junior Data Engineer",
+      "priority": 3
+    },
+    {
+      "category": "science",
+      "role_title": "Junior Data Scientist",
+      "priority": 4
+    }
+  ],
+  "education": [
+    {
+      "institution": "Example Institute of Technology",
+      "qualification": "BSc in Information Systems",
+      "field": "Information Systems",
+      "start_date": "2021-01",
+      "end_date": "2024-12",
+      "status": "completed"
+    }
+  ],
+  "experience": [
+    {
+      "id": "exp-demo-1",
+      "employer": "Example Data Services",
+      "role_title": "Data Assistant",
+      "start_date": "2025-01",
+      "end_date": null,
+      "responsibilities": [
+        "Cleaned and checked operational datasets",
+        "Prepared recurring reports for internal stakeholders"
+      ],
+      "achievements": [
+        {
+          "description": "Reduced a recurring data-check process from 60 minutes to 45 minutes in a fictional training example.",
+          "metric_value": 25,
+          "metric_unit": "percent",
+          "evidence_refs": [
+            "ev-resume-demo"
+          ]
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "project-demo-1",
+      "name": "Sample Customer Churn Analysis",
+      "summary": "Fictional portfolio exercise exploring customer retention patterns.",
+      "role": "Analyst",
+      "tools": [
+        "Python",
+        "Pandas",
+        "SQL"
+      ],
+      "outcomes": [
+        "Created a reproducible data-cleaning workflow",
+        "Presented descriptive findings"
+      ],
+      "evidence_refs": [
+        "ev-portfolio-demo"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "Python",
+      "category": "analytics",
+      "proficiency": "intermediate",
+      "evidence_refs": [
+        "ev-portfolio-demo"
+      ]
+    },
+    {
+      "name": "SQL",
+      "category": "analytics",
+      "proficiency": null,
+      "evidence_refs": [
+        "ev-resume-demo"
+      ]
+    },
+    {
+      "name": "Power BI",
+      "category": "bi",
+      "proficiency": "beginner",
+      "evidence_refs": [
+        "ev-resume-demo"
+      ]
+    }
+  ],
+  "certifications": [
+    {
+      "name": "Sample Data Analytics Certificate",
+      "issuer": "Example Learning Provider",
+      "date_awarded": "2025-06",
+      "verification_url": null
+    }
+  ],
+  "preferences": {
+    "experience_levels": [
+      "graduate",
+      "internship",
+      "entry",
+      "junior",
+      "associate"
+    ],
+    "work_arrangements": [
+      "remote",
+      "hybrid",
+      "onsite"
+    ],
+    "markets": [
+      "South Africa",
+      "United States",
+      "United Kingdom",
+      "Europe",
+      "Other international markets"
+    ],
+    "remote_eligibility_rule": "Do not infer worldwide eligibility from a remote label alone."
+  },
+  "evidence": [
+    {
+      "id": "ev-resume-demo",
+      "source_type": "resume",
+      "source_label": "Fictional sample resume",
+      "locator": "Experience section"
+    },
+    {
+      "id": "ev-portfolio-demo",
+      "source_type": "portfolio",
+      "source_label": "Fictional sample project",
+      "locator": "Sample Customer Churn Analysis case study"
+    }
+  ]
+}
