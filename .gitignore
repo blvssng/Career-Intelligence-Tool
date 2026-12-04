@@ -15,3 +15,6 @@ uploads/
 *.docx
 *.xlsx
 *.log
+# Real candidate profile files must never be committed.
+candidate_profile/private*.json
+candidate_profile/*_private*.json
