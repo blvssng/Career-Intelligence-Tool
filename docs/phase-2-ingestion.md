@@ -10,7 +10,7 @@ This is separate from international remote eligibility. A remote vacancy from an
 
 `ingestion/jooble.py` is a country-specific REST API adapter. It accepts a Jooble API key through the `JOOBLE_API_KEY` environment variable and defaults to the South African API base URL. It supports a configurable API URL so country-specific keys can be used for other Jooble domains.
 
-Jooble's published documentation describes country-specific API keys and a free request allowance. Check the current quota shown in your Jooble developer account before scheduling repeated queries.
+Jooble's published documentation states that each country domain requires its own API key and the free plan allows 100 requests per day per country key. The quota resets at midnight UTC. The adapter must remain within this limit.
 
 Run after obtaining a South African key:
 
