@@ -43,7 +43,7 @@ with st.sidebar:
     st.divider()
     st.subheader("Candidate profile")
     profile_file = st.file_uploader("Upload your profile JSON", type=["json"])
-    st.caption("Profile data is processed in the app session and is not saved to the database or repository. On hosted services, it is still transmitted to and processed by the hosting server; use a sanitised profile until privacy requirements are reviewed.")
+    st.warning("Privacy note: on a hosted dashboard, an uploaded CV is transmitted to and processed by the hosting server. Do not upload a real CV or sensitive personal details to a public demo; use a sanitised profile or run the app locally.")
 
 profile = None
 if profile_file is not None:
