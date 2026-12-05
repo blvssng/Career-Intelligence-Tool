@@ -4,6 +4,8 @@ import unittest
 from datetime import datetime, timezone
 
 from ingestion.pipeline import process_job_records
+from ingestion.jooble import normalise_job as normalise_jooble_job
+from ingestion.jobicy import normalise_job as normalise_jobicy_job
 
 
 def record(source="Jooble", external_id="1", **updates):
@@ -63,6 +65,34 @@ class IngestionPipelineTests(unittest.TestCase):
             record(external_id="2"),
         ])
         self.assertEqual(result["summary"]["cross_source_review_groups"], 0)
+
+    def test_accepts_jooble_adapter_output(self):
+        adapted = normalise_jooble_job({
+            "id": "j-1", "title": "Data Analyst", "company": "Example",
+            "link": "https://jobs.example.com/j-1", "location": "Johannesburg",
+            "snippet": "Analyse datasets and investigate trends.",
+            "updated": "2026-12-01",
+        })
+        result = process_job_records([adapted])
+        self.assertEqual(result["summary"]["records_accepted"], 1)
+        self.assertEqual(result["accepted"][0]["source_name"], "Jooble")
+
+    def test_accepts_jobicy_adapter_output_without_inventing_eligibility(self):
+        adapted = normalise_jobicy_job({
+            "id": 99, "jobTitle": "Data Analyst", "companyName": "Example",
+            "jobDescription": "Analyse datasets and investigate trends.",
+            "jobGeo": "Europe", "url": "https://jobs.example.com/99",
+            "jobType": ["Full-time"], "jobLevel": "Entry Level",
+            "pubDate": "2026-12-01",
+        })
+        result = process_job_records([adapted])
+        self.assertEqual(result["summary"]["records_accepted"], 1)
+        self.assertEqual(result["accepted"][0]["remote_scope"], "region")
+        self.assertEqual(result["accepted"][0]["eligible_country_codes"], [])
+
+    def test_counts_generator_input(self):
+        result = process_job_records(record(external_id=str(i)) for i in range(3))
+        self.assertEqual(result["summary"]["records_received"], 3)
 
     def test_does_not_infer_remote_or_eligibility(self):
         result = process_job_records([record(location_text="Remote - South Africa")])
