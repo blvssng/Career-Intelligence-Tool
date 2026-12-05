@@ -8,6 +8,7 @@ The first Streamlit interface is available in the repository root as app.py. It 
 - Optional candidate-profile JSON upload with structural validation.
 - Deterministic match explanations and a separate eligibility status.
 - Source freshness and last-error visibility.
+- Aggregate market insights for category, country, experience level, structured skill demand and weekly posting trends.
 - A session-only saved-job/application tracker with CSV export.
 
 ## Run locally
