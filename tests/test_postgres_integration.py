@@ -10,6 +10,7 @@ except ImportError:
     psycopg = None
 
 from ingestion.database import persist_processed_batch
+from ingestion.runner import run_jooble_sync
 
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
@@ -125,6 +126,63 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
         self.assertEqual(self._count("raw_job_records"), 0)
         self.assertEqual(self._count("jobs"), 0)
         self.assertEqual(self._count("companies"), 0)
+
+
+    def test_jooble_runner_records_partial_sync_and_rejected_source_row(self):
+        def fake_fetcher(**kwargs):
+            return {
+                "totalCount": 2,
+                "jobs": [
+                    {
+                        "id": "j-100", "title": "Data Analyst",
+                        "company": "Example Ltd", "link": "https://jobs.example/j-100",
+                        "location": "Cape Town", "snippet": "Analyse datasets and investigate trends.",
+                        "updated": "2026-12-01",
+                    },
+                    {"id": "bad-row", "company": "No title", "link": "https://jobs.example/bad"},
+                ],
+            }
+
+        result = run_jooble_sync(
+            self.connection, keywords="data analyst", location="South Africa",
+            api_key="test-key", fetcher=fake_fetcher,
+        )
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["records_fetched"], 2)
+        self.assertEqual(result["records_accepted"], 1)
+        self.assertEqual(result["records_rejected"], 1)
+        self.assertEqual(self._count("jobs"), 1)
+        self.assertEqual(self._count("pipeline_runs"), 1)
+        with self.connection.cursor() as cursor:
+            cursor.execute("SELECT status FROM pipeline_runs")
+            self.assertEqual(cursor.fetchone()[0], "partial")
+            cursor.execute("SELECT last_successful_sync_at, last_error FROM job_sources WHERE name='Jooble'")
+            last_success, last_error = cursor.fetchone()
+            self.assertIsNotNone(last_success)
+            self.assertIsNone(last_error)
+
+    def test_jooble_fetch_failure_is_recorded_without_deactivating_existing_jobs(self):
+        persist_processed_batch(self.connection, {"accepted": [job()]})
+
+        def failed_fetcher(**kwargs):
+            raise RuntimeError("simulated upstream timeout")
+
+        result = run_jooble_sync(
+            self.connection, keywords="data analyst", location="South Africa",
+            api_key="test-key", fetcher=failed_fetcher,
+        )
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("timeout", result["error"])
+        self.assertEqual(self._count("jobs"), 1)
+        with self.connection.cursor() as cursor:
+            cursor.execute("SELECT is_active FROM jobs")
+            self.assertTrue(cursor.fetchone()[0])
+            cursor.execute("SELECT status, error_summary FROM pipeline_runs")
+            status, error = cursor.fetchone()
+            self.assertEqual(status, "failed")
+            self.assertIn("timeout", error)
+            cursor.execute("SELECT last_error FROM job_sources WHERE name='Jooble'")
+            self.assertIn("timeout", cursor.fetchone()[0])
 
 
 if __name__ == "__main__":
