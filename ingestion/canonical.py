@@ -88,10 +88,9 @@ def _employment_type(value: Any) -> str:
         "graduate": "graduate", "graduate_program": "graduate",
         "freelance": "freelance", "freelancer": "freelance",
     }
-    for item in sorted(normalised):
-        if item in mapping:
-            return mapping[item]
-    return "unspecified"
+    mapped = {mapping[item] for item in normalised if item in mapping}
+    # Conflicting multi-type source values cannot safely be reduced to one.
+    return next(iter(mapped)) if len(mapped) == 1 else "unspecified"
 
 
 def _experience_level(value: Any) -> str:
@@ -159,6 +158,10 @@ def normalise_job_record(record: dict[str, Any]) -> dict[str, Any]:
     if country_code and not COUNTRY_CODE_RE.fullmatch(country_code):
         raise JobRecordError("country_code must be a two-letter ISO-style code")
 
+    relocation = record.get("relocation_required")
+    if relocation is not None and not isinstance(relocation, bool):
+        raise JobRecordError("relocation_required must be true, false or null")
+
     eligible = record.get("eligible_country_codes") or []
     if not isinstance(eligible, (list, tuple, set)):
         raise JobRecordError("eligible_country_codes must be a list")
@@ -194,7 +197,7 @@ def normalise_job_record(record: dict[str, Any]) -> dict[str, Any]:
         "work_arrangement": arrangement,
         "remote_scope": remote_scope,
         "eligible_country_codes": eligible_codes,
-        "relocation_required": record.get("relocation_required"),
+        "relocation_required": relocation,
         "work_authorisation_notes": _text(record.get("work_authorisation_notes")) or None,
         "employment_type": _employment_type(record.get("employment_type")),
         "experience_level": _experience_level(record.get("experience_level")),
