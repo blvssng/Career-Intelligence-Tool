@@ -15,7 +15,7 @@ def _fetch_dicts(cursor) -> list[dict[str, Any]]:
     return [dict(zip(columns, row)) for row in rows]
 
 def fetch_jobs(connection, *, search="", category="", experience_level="",
-               work_arrangement="", country_code="", limit=300):
+               work_arrangement="", remote_scope="", country_code="", limit=300):
     """Fetch active jobs with source, category and explicit skill evidence."""
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
         raise ValueError("limit must be between 1 and 1000")
@@ -36,9 +36,14 @@ def fetch_jobs(connection, *, search="", category="", experience_level="",
     if work_arrangement:
         clauses.append("j.work_arrangement = %s")
         params.append(work_arrangement)
+    if remote_scope:
+        clauses.append("j.remote_scope = %s")
+        params.append(remote_scope)
     if country_code:
+        if not isinstance(country_code, str) or len(country_code.strip()) != 2 or not country_code.strip().isalpha():
+            raise ValueError("country_code must be a two-letter country code")
         clauses.append("j.country_code = %s")
-        params.append(country_code.upper())
+        params.append(country_code.strip().upper())
     sql = f"""
         SELECT j.id::text AS id, j.canonical_title AS title,
             COALESCE(c.name, 'Company not specified') AS company,
