@@ -188,6 +188,36 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
             self.assertIsNotNone(last_success)
             self.assertIsNone(last_error)
 
+    def test_runner_acceptance_metric_counts_only_persisted_jobs(self):
+        def fake_fetcher(**kwargs):
+            return {
+                "totalCount": 1,
+                "jobs": [{
+                    "id": "empty-description",
+                    "title": "Data Analyst",
+                    "company": "Example Ltd",
+                    "link": "https://jobs.example/empty-description",
+                    "location": "Johannesburg",
+                    "snippet": "",
+                    "updated": "2026-12-01",
+                }],
+            }
+
+        result = run_jooble_sync(
+            self.connection, keywords="data analyst", location="South Africa",
+            api_key="test-key", fetcher=fake_fetcher,
+        )
+        self.assertEqual(result["processing"]["records_accepted"], 1)
+        self.assertEqual(result["persistence"]["records_rejected"], 1)
+        self.assertEqual(result["records_accepted"], 0)
+        self.assertEqual(result["records_rejected"], 1)
+        with self.connection.cursor() as cursor:
+            cursor.execute("SELECT records_accepted, records_rejected FROM pipeline_runs")
+            accepted, rejected = cursor.fetchone()
+        self.assertEqual(accepted, 0)
+        self.assertEqual(rejected, 1)
+        self.assertEqual(self._count("jobs"), 0)
+
     def test_jooble_fetch_failure_is_recorded_without_deactivating_existing_jobs(self):
         persist_processed_batch(self.connection, {"accepted": [job()]})
 
