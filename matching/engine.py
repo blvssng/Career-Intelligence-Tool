@@ -70,12 +70,12 @@ def assess_eligibility(profile: dict[str, Any], job: dict[str, Any]) -> dict[str
 
     if country and eligible_codes:
         if country in eligible_codes:
-            return {"status": "eligible", "reason": "Candidate country is explicitly listed as eligible."}
+            return {"status": "possibly_eligible", "reason": "Candidate country is listed by the source; individual work authorisation is not verified."}
         return {"status": "ineligible", "reason": "Candidate country is not in the vacancy's explicit eligible-country list."}
 
     if arrangement == "remote":
         if scope == "worldwide":
-            return {"status": "eligible", "reason": "Source explicitly describes the role as worldwide remote."}
+            return {"status": "possibly_eligible", "reason": "Source describes worldwide remote geographic scope; individual work authorisation is not verified."}
         if scope == "listed_countries":
             return {"status": "unknown", "reason": "Remote role has a country-list scope, but no usable eligible-country list was supplied."}
         if scope in {"country", "region"}:
@@ -85,7 +85,7 @@ def assess_eligibility(profile: dict[str, Any], job: dict[str, Any]) -> dict[str
     if arrangement in {"onsite", "hybrid"}:
         if country and job_country:
             if country == job_country:
-                return {"status": "eligible", "reason": "Vacancy country matches the candidate's country."}
+                return {"status": "possibly_eligible", "reason": "Vacancy country matches the candidate country, but individual work authorisation is not verified."}
             if job.get("relocation_required") is False:
                 return {"status": "ineligible", "reason": "Vacancy is in another country and relocation is explicitly unavailable."}
             return {"status": "unknown", "reason": "Vacancy is in another country; relocation and work authorisation are not confirmed."}
