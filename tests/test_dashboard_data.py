@@ -13,7 +13,7 @@ class DashboardDataTests(unittest.TestCase):
         sql, params = cursor.execute.call_args.args
         self.assertIn("ILIKE %s", sql)
         self.assertIn("cat.code=%s", sql)
-        self.assertEqual(params, ("%data analyst%", "%data analyst%", "%data analyst%", "analytics", "junior", "remote", "ZA", 50))
+        self.assertEqual(params, ("%data analyst%", "%data analyst%", "%data analyst%", "analytics", "junior", "remote", "worldwide", "ZA", 50))
         cursor.close.assert_called_once()
 
     def test_fetch_jobs_rejects_invalid_limit(self):
