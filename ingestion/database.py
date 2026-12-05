@@ -94,7 +94,9 @@ def persist_processed_batch(connection, batch: dict[str, Any]) -> dict[str, int]
     counts = {
         "raw_records_upserted": 0, "jobs_inserted": 0,
         "jobs_updated": 0, "records_rejected": 0,
+        "review_cases_upserted": 0,
     }
+    persisted_job_ids: dict[tuple[str, str], Any] = {}
     cursor = connection.cursor()
     try:
         for job in batch.get("accepted", []):
@@ -148,6 +150,8 @@ def persist_processed_batch(connection, batch: dict[str, Any]) -> dict[str, int]
                 ))
                 counts["jobs_inserted"] += 1
 
+            persisted_job_ids[(job["source_name"].casefold(), job["source_external_id"])] = job_id
+
             for assignment in job.get("category_assignments", []):
                 category_id = _one(
                     cursor, "SELECT id FROM job_categories WHERE code=%s",
@@ -173,6 +177,35 @@ def persist_processed_batch(connection, batch: dict[str, Any]) -> dict[str, int]
                 UPDATE raw_job_records SET processing_status='processed',
                 processing_error=NULL WHERE id=%s
             """, (raw_id,))
+
+        for review_case in batch.get("cross_source_review", []):
+            matched_job_ids = []
+            matched_sources = []
+            for source_record in review_case.get("records", []):
+                key = (
+                    str(source_record.get("source_name", "")).casefold(),
+                    str(source_record.get("source_external_id", "")),
+                )
+                job_id = persisted_job_ids.get(key)
+                if job_id is not None:
+                    matched_job_ids.append(job_id)
+                    matched_sources.append(source_record)
+            if len(set(matched_job_ids)) < 2:
+                continue
+            cursor.execute("""
+                INSERT INTO job_duplicate_review_cases
+                    (content_fingerprint, reason, matched_job_ids, matched_sources)
+                VALUES (%s, %s, %s::uuid[], %s::jsonb)
+                ON CONFLICT (content_fingerprint) DO UPDATE SET
+                    reason=EXCLUDED.reason,
+                    matched_job_ids=EXCLUDED.matched_job_ids,
+                    matched_sources=EXCLUDED.matched_sources,
+                    last_seen_at=now()
+            """, (
+                review_case["content_fingerprint"], review_case["reason"],
+                list(dict.fromkeys(matched_job_ids)), json.dumps(matched_sources),
+            ))
+            counts["review_cases_upserted"] += 1
 
         connection.commit()
     except Exception as exc:
