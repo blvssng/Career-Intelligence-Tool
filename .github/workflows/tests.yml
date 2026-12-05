@@ -27,3 +27,33 @@ jobs:
         run: python -m compileall -q candidate_profile classification ingestion tests
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: career_intelligence
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: career_intelligence_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U career_intelligence -d career_intelligence_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://career_intelligence:ci_test_password@localhost:5432/career_intelligence_test
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install optional PostgreSQL driver
+        run: python -m pip install -r requirements-db.txt
+      - name: Run PostgreSQL integration tests
+        run: python -m unittest tests/test_postgres_integration.py -v
