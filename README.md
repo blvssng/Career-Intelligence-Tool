@@ -124,7 +124,7 @@ We are developing the platform in stages so that each part can be tested before 
 | **3. Classification foundation** | Build the first explainable multi-category classifier and unit tests | <badge color="success">Initial version committed</badge> |
 | **4. Job ingestion** | Build source adapters, sync runner and source monitoring | <badge color="success">Jooble runner implemented; live API key pending</badge> |
 | **5. Data engineering pipeline** | Validate, classify, detect duplicates and persist vacancies | <badge color="success">Implemented and tested against PostgreSQL 16 in CI</badge> |
-| **6. Daily automation** | Schedule refreshes, retries, monitoring and vacancy lifecycle updates | Planned |
+| **6. Daily automation** | Schedule refreshes and monitor source health | <badge color="warning">Opt-in workflow prepared; secrets and source approval pending</badge> |
 | **7. Candidate matching** | Compare vacancies with skills, experience and preferences | Planned |
 | **8. Dashboard and insights** | Build job discovery, application tracking and market analytics | Planned |
 | **9. Cloud deployment** | Deploy the platform and verify scheduled operation | Planned |
@@ -135,7 +135,7 @@ We are developing the platform in stages so that each part can be tested before 
 
 ```text
 Career-Intelligence-Tool/
-├── .github/workflows/tests.yml
+├── .github/workflows/       # Tests and opt-in daily ingestion
 ├── candidate_profile/       # Candidate profile validation
 ├── classification/          # Explainable job-category rules
 ├── database/schema.sql      # PostgreSQL schema
@@ -173,6 +173,7 @@ The Jooble and development-only Jobicy adapters, canonical normalisation, batch 
 - [Formal product requirements](docs/requirements.md)
 - [Database schema](database/schema.sql)
 - [Database persistence setup](docs/database-persistence.md)
+- [Daily ingestion automation](docs/daily-ingestion.md)
 - [Job classification rules](docs/classification-rules.md)
 - [Candidate profile and master CV design](docs/candidate-profile-and-master-cv.md)
 - [Fictional candidate profile example](examples/sample_candidate_profile.json)
