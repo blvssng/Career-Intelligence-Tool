@@ -122,8 +122,8 @@ We are developing the platform in stages so that each part can be tested before 
 | **1. Product definition** | Define the audience, career categories, geographic coverage and requirements | <badge color="success">Completed</badge> |
 | **2. Project foundation** | Set up GitHub structure, documentation and initial PostgreSQL schema | <badge color="success">Completed</badge> |
 | **3. Classification foundation** | Build the first explainable multi-category classifier and unit tests | <badge color="success">Initial version committed</badge> |
-| **4. Job ingestion** | Build source adapters and canonical batch processing | <badge color="success">Initial adapters implemented; live source access pending</badge> |
-| **5. Data engineering pipeline** | Validate, classify, detect duplicates and persist vacancies | <badge color="success">Initial implementation and tests complete; live database verification pending</badge> |
+| **4. Job ingestion** | Build source adapters, sync runner and source monitoring | <badge color="success">Jooble runner implemented; live API key pending</badge> |
+| **5. Data engineering pipeline** | Validate, classify, detect duplicates and persist vacancies | <badge color="success">Implemented and tested against PostgreSQL 16 in CI</badge> |
 | **6. Daily automation** | Schedule refreshes, retries, monitoring and vacancy lifecycle updates | Planned |
 | **7. Candidate matching** | Compare vacancies with skills, experience and preferences | Planned |
 | **8. Dashboard and insights** | Build job discovery, application tracking and market analytics | Planned |
@@ -138,10 +138,11 @@ Career-Intelligence-Tool/
 ├── .github/workflows/tests.yml
 ├── candidate_profile/       # Candidate profile validation
 ├── classification/          # Explainable job-category rules
-├── database/schema.sql      # Initial PostgreSQL schema
+├── database/schema.sql      # PostgreSQL schema
+├── database/migrations/     # Versioned schema migrations
 ├── docs/                    # Product, source and technical documentation
 ├── examples/                # Fictional candidate profile
-├── ingestion/               # Jobicy prototype and Jooble adapter
+├── ingestion/               # Adapters, processing, persistence and sync runner
 ├── tests/                   # Unit tests for current modules
 └── README.md
 ```
@@ -156,7 +157,7 @@ The repository currently includes:
 - An initial candidate-profile structure validator, fictional sample profile and tests for evidence references, categories, dates and preferences.
 - A GitHub Actions workflow configured to run the Python tests.
 
-The Jooble and development-only Jobicy adapters, canonical normalisation, batch classification, duplicate review, PostgreSQL persistence code and ingestion orchestration are implemented. PostgreSQL persistence now has automated integration tests against a real PostgreSQL 16 service in GitHub Actions, in addition to DB-API unit tests. Jooble live access still requires a user-created API key and a final terms/reuse check. Jobicy remains disabled for public aggregation pending permission review. Daily scheduling, the matching engine and dashboard are not yet implemented.
+The Jooble and development-only Jobicy adapters, canonical normalisation, batch classification, duplicate review, PostgreSQL persistence code and Jooble sync runner are implemented. The runner records successful, partial and failed syncs, and does not deactivate existing jobs when a source request fails. PostgreSQL persistence now has automated integration tests against a real PostgreSQL 16 service in GitHub Actions, in addition to DB-API unit tests. Jooble live access still requires a user-created API key and a final terms/reuse check. Jobicy remains disabled for public aggregation pending permission review. Daily scheduling, the matching engine and dashboard are not yet implemented.
 
 ## Project principles
 
