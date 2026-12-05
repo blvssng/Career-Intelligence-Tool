@@ -101,12 +101,41 @@ def _normalise(value: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
+def _is_negated_context(text: str, start: int, end: int) -> bool:
+    """Ignore a phrase when nearby wording clearly negates the signal."""
+    before = text[max(0, start - 80):start]
+    after = text[end:end + 40]
+
+    negated_before = (
+        r"\bnot\s+(?:(?:currently|directly|primarily)\s+)?"
+        r"(?:responsible for|building|build|maintain|maintaining|develop|developing|"
+        r"using|working with|required to use|involved in|performing|conducting|"
+        r"experienced in|proficient in)\s*$"
+    )
+    absent_before = r"\b(?:no|without)\s+(?:prior\s+)?(?:\w+\s+){0,3}$"
+    negated_after = r"^\s+(?:(?:is|are|was|were)\s+)?(?:not\s+)?(?:required|needed|necessary|used)\b"
+
+    return bool(
+        re.search(negated_before, before)
+        or re.search(absent_before, before)
+        or re.search(negated_after, after)
+    )
+
+
 def _find_matches(text: str, phrases: Iterable[str]) -> tuple[str, ...]:
     normalised = _normalise(text)
     matches = []
     for phrase in phrases:
         candidate = _normalise(phrase)
-        if candidate and re.search(r"(?<![a-z0-9])" + re.escape(candidate) + r"(?![a-z0-9])", normalised):
+        if not candidate:
+            continue
+        pattern = re.compile(
+            r"(?<![a-z0-9])" + re.escape(candidate) + r"(?![a-z0-9])"
+        )
+        if any(
+            not _is_negated_context(normalised, match.start(), match.end())
+            for match in pattern.finditer(normalised)
+        ):
             matches.append(phrase)
     return tuple(matches)
 
@@ -118,18 +147,18 @@ def classify_job(
 ) -> list[CategoryResult]:
     """Return category results at or above the review threshold.
 
-    Each category is scored independently, so a vacancy can receive multiple
-    labels. A category is assigned at 0.70+, sent for review at 0.45–0.69,
-    and omitted below 0.45.
+    Responsibilities are matched only against the description, explicit
+    required skills only against required_skills, and role signals only
+    against the title. Scores are independent decision scores, not
+    probabilities. Negated phrase mentions are excluded where recognised.
     """
     skills_text = " ".join(required_skills)
-    combined_text = f"{description} {skills_text}"
     results: list[CategoryResult] = []
 
     for category, signals in CATEGORY_SIGNALS.items():
         evidence = {
             "responsibilities": _find_matches(description, signals["responsibilities"]),
-            "skills": _find_matches(combined_text, signals["skills"]),
+            "skills": _find_matches(skills_text, signals["skills"]),
             "titles": _find_matches(title, signals["titles"]),
         }
         responsibility_score = min(len(evidence["responsibilities"]) / 2, 1.0)
