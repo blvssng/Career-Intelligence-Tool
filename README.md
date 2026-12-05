@@ -156,7 +156,7 @@ The repository currently includes:
 - An initial candidate-profile structure validator, fictional sample profile and tests for evidence references, categories, dates and preferences.
 - A GitHub Actions workflow configured to run the Python tests.
 
-The Jooble and development-only Jobicy adapters, canonical normalisation, batch classification, duplicate review, PostgreSQL persistence code and ingestion orchestration are implemented. PostgreSQL persistence has automated DB-API unit tests, but has **not yet been verified against a live PostgreSQL server**. Jooble live access still requires a user-created API key and a final terms/reuse check. Jobicy remains disabled for public aggregation pending permission review. Daily scheduling, the matching engine and dashboard are not yet implemented.
+The Jooble and development-only Jobicy adapters, canonical normalisation, batch classification, duplicate review, PostgreSQL persistence code and ingestion orchestration are implemented. PostgreSQL persistence now has automated integration tests against a real PostgreSQL 16 service in GitHub Actions, in addition to DB-API unit tests. Jooble live access still requires a user-created API key and a final terms/reuse check. Jobicy remains disabled for public aggregation pending permission review. Daily scheduling, the matching engine and dashboard are not yet implemented.
 
 ## Project principles
 
