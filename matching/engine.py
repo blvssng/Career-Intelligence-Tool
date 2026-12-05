@@ -147,11 +147,14 @@ def match_job_to_candidate(profile: dict[str, Any], job: dict[str, Any]) -> dict
 
     components = []
     if required_norm or preferred_norm:
-        skill_score = (
-            (0.8 * (len(matched_required) / len(required_norm)) if required_norm else 0.0)
-            + (0.2 * (len(matched_preferred) / len(preferred_norm)) if preferred_norm else 0.0)
-        )
-        if not required_norm:
+        if required_norm and preferred_norm:
+            skill_score = (
+                0.8 * (len(matched_required) / len(required_norm))
+                + 0.2 * (len(matched_preferred) / len(preferred_norm))
+            )
+        elif required_norm:
+            skill_score = len(matched_required) / len(required_norm)
+        else:
             skill_score = len(matched_preferred) / len(preferred_norm)
         components.append(("skills", skill_score, 0.60))
     if category_available:
