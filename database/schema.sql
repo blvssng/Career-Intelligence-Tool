@@ -72,7 +72,8 @@ CREATE TABLE jobs (
  CHECK (salary_max IS NULL OR salary_max >= 0),
  CHECK (salary_min IS NULL OR salary_max IS NULL OR salary_max >= salary_min)
 );
-CREATE UNIQUE INDEX uq_jobs_fingerprint ON jobs(content_fingerprint) WHERE content_fingerprint IS NOT NULL;
+-- Fingerprints are review hints, not unique identities. Do not auto-merge cross-source matches.
+CREATE INDEX idx_jobs_fingerprint ON jobs(content_fingerprint) WHERE content_fingerprint IS NOT NULL;
 CREATE INDEX idx_jobs_country_posted ON jobs(country_code, posted_at DESC);
 CREATE INDEX idx_jobs_experience ON jobs(experience_level);
 CREATE INDEX idx_jobs_active_posted ON jobs(is_active, posted_at DESC);
