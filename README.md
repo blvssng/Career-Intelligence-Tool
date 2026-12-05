@@ -94,7 +94,7 @@ Once the ingestion service is implemented and deployed, it will:
 - Report failed sources and retry temporary errors.
 - Allow an on-demand refresh where appropriate.
 
-**Important project status:** daily updates are part of the agreed design, but they are not live yet. Source adapters, canonical validation, classification, duplicate-review logic and a PostgreSQL persistence layer are implemented and unit-tested. Live source polling, a configured PostgreSQL service, scheduled refreshes and the user dashboard still need deployment and verification. A scheduled run also cannot guarantee that every publisher exposes new vacancies every day.
+**Important project status:** daily updates are part of the agreed design, but they are not live yet. Source adapters, canonical validation, classification, duplicate-review logic and a PostgreSQL persistence layer are implemented and unit-tested. Live source polling, a configured PostgreSQL service and scheduled refreshes still need activation and verification. The first Streamlit dashboard is implemented and tested against PostgreSQL in CI, but still needs a configured database and hosting deployment. A scheduled run also cannot guarantee that every publisher exposes new vacancies every day.
 
 ---
 
@@ -126,7 +126,7 @@ We are developing the platform in stages so that each part can be tested before 
 | **5. Data engineering pipeline** | Validate, classify, detect duplicates and persist vacancies | <badge color="success">Implemented and tested against PostgreSQL 16 in CI</badge> |
 | **6. Daily automation** | Schedule refreshes and monitor source health | <badge color="warning">Opt-in workflow prepared; secrets and source approval pending</badge> |
 | **7. Candidate matching** | Compare vacancies with skills, experience and preferences | <badge color="success">Deterministic baseline implemented and tested</badge> |
-| **8. Dashboard and insights** | Build job discovery, session-based saved jobs, CSV tracker export, source health and vacancy market insights | <badge color="success">Initial Streamlit dashboard committed; market analytics next</badge> |
+| **8. Dashboard and insights** | Build job discovery, session-based saved jobs, CSV tracker export, source health and vacancy market insights | <badge color="success">Initial dashboard and core market insights implemented; broader analytics pending</badge> |
 | **9. Cloud deployment** | Deploy the platform and verify scheduled operation | Planned |
 
 ---
@@ -157,8 +157,10 @@ The repository currently includes:
 - A first deterministic classifier with unit tests.
 - An initial candidate-profile structure validator, fictional sample profile and tests for evidence references, categories, dates and preferences.
 - A GitHub Actions workflow configured to run the Python tests.
+- A Streamlit dashboard for vacancy discovery, filters, candidate-profile upload, match explanations, source health, market insights and session-only saved-job tracking with CSV export. Install it with `pip install -r requirements-app.txt` and run `streamlit run app.py` after configuring PostgreSQL.
+- A versioned skill-extraction baseline that distinguishes required, preferred and merely mentioned skills. Mentioned skills are not used as match requirements; see [skill extraction documentation](docs/skill-extraction.md).
 
-The Jooble and development-only Jobicy adapters, canonical normalisation, batch classification, duplicate review, PostgreSQL persistence code and Jooble sync runner are implemented. A first deterministic candidate-matching engine now compares explicit candidate skills, category targets and experience preferences with vacancy evidence, while assessing geographic eligibility separately; see [Phase 4 matching design](docs/phase-4-matching.md). The runner records successful, partial and failed syncs, and does not deactivate existing jobs when a source request fails. PostgreSQL persistence now has automated integration tests against a real PostgreSQL 16 service in GitHub Actions, in addition to DB-API unit tests. Jooble live access still requires a user-created API key and a final terms/reuse check. Jobicy remains disabled for public aggregation pending permission review. Daily live collection and hosted deployment are not yet active. The first dashboard is implemented but requires a configured database. Candidate matching has a deterministic baseline.
+The Jooble and development-only Jobicy adapters, canonical normalisation, batch classification, duplicate review, PostgreSQL persistence code and Jooble sync runner are implemented. A first deterministic candidate-matching engine now compares explicit candidate skills, category targets and experience preferences with vacancy evidence, while assessing geographic eligibility separately; see [Phase 4 matching design](docs/phase-4-matching.md). The runner records successful, partial and failed syncs, and does not deactivate existing jobs when a source request fails. PostgreSQL persistence now has automated integration tests against a real PostgreSQL 16 service in GitHub Actions, in addition to DB-API unit tests. Jooble live access still requires a user-created API key and a final terms/reuse check. Jobicy remains disabled for public aggregation pending permission review. Daily live collection and hosted deployment are not yet active. The first dashboard is implemented but requires a configured database and hosting deployment. Candidate matching has a deterministic baseline. The pipeline now extracts and persists structured skill evidence using conservative requirement wording; unknown terms are not invented.
 
 ## Project principles
 
