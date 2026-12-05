@@ -7,6 +7,7 @@ adapter; Jobicy is intentionally not enabled for public aggregation.
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 from typing import Any, Callable
 
@@ -42,6 +43,7 @@ def run_jooble_sync(
     An API/network failure is recorded as a failed pipeline run and returned
     without marking any previously collected vacancy inactive.
     """
+    api_base_url = api_base_url or os.getenv("JOOBLE_API_BASE_URL") or "https://za.jooble.org/api/"
     started_at = _utc_now()
     cursor = connection.cursor()
     try:
@@ -165,3 +167,27 @@ def run_jooble_sync(
             "duplicates_found": 0,
             "error": str(exc),
         }
+
+
+def main() -> int:
+    """Run one South African Jooble sync from environment configuration."""
+    from ingestion.database import connect_from_env
+
+    connection = connect_from_env()
+    try:
+        result = run_jooble_sync(
+            connection,
+            keywords=os.getenv(
+                "JOOBLE_KEYWORDS",
+                "data analyst OR data engineer OR data scientist OR BI analyst",
+            ),
+            location=os.getenv("JOOBLE_LOCATION", "South Africa"),
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 1 if result["status"] == "failed" else 0
+    finally:
+        connection.close()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
