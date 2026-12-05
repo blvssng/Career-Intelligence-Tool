@@ -1,0 +1,106 @@
+"""Conservative deterministic extraction of structured job-skill evidence.
+
+Description mentions default to 'mentioned'. They become required/preferred
+only when nearby wording explicitly signals that requirement.
+"""
+from __future__ import annotations
+import re
+from typing import Any
+
+EXTRACTION_VERSION = "1.0"
+SKILL_CATALOG = {
+    "python": "Python", "sql": "SQL", "excel": "Excel", "microsoft excel": "Excel",
+    "power bi": "Power BI", "tableau": "Tableau", "looker": "Looker", "qlik": "Qlik",
+    "pandas": "Pandas", "numpy": "NumPy", "spark": "Apache Spark", "apache spark": "Apache Spark",
+    "hadoop": "Hadoop", "dbt": "dbt", "airflow": "Apache Airflow", "apache airflow": "Apache Airflow",
+    "snowflake": "Snowflake", "databricks": "Databricks", "aws": "AWS",
+    "amazon web services": "AWS", "azure": "Microsoft Azure", "microsoft azure": "Microsoft Azure",
+    "gcp": "Google Cloud", "google cloud": "Google Cloud", "bigquery": "BigQuery",
+    "redshift": "Amazon Redshift", "postgresql": "PostgreSQL", "postgres": "PostgreSQL",
+    "mysql": "MySQL", "sql server": "Microsoft SQL Server", "microsoft sql server": "Microsoft SQL Server",
+    "git": "Git", "docker": "Docker", "kubernetes": "Kubernetes",
+    "tensorflow": "TensorFlow", "pytorch": "PyTorch", "scikit-learn": "scikit-learn",
+    "machine learning": "Machine Learning", "deep learning": "Deep Learning",
+    "statistics": "Statistics", "statistical analysis": "Statistical Analysis",
+    "sas": "SAS", "spss": "SPSS", "etl": "ETL", "elt": "ELT",
+    "data modelling": "Data Modelling", "data modeling": "Data Modeling",
+    "data visualisation": "Data Visualisation", "data visualization": "Data Visualization",
+    "business intelligence": "Business Intelligence", "dax": "DAX",
+    "power query": "Power Query", "sharepoint": "SharePoint",
+}
+_REQUIRED = re.compile(r"\b(required|must[- ]have|essential|minimum requirements?|you will need|strong (?:knowledge|proficiency|experience)|proficient in|requirements? include|experience with|experience in)\b", re.I)
+_PREFERRED = re.compile(r"\b(preferred|nice to have|desirable|bonus|advantageous|ideally|would be a plus)\b", re.I)
+
+
+def _normalised(value: str) -> str:
+    return re.sub(r"[^a-z0-9+#]+", " ", value.casefold()).strip()
+
+
+def _skill_pattern(alias: str) -> re.Pattern:
+    escaped = re.escape(alias).replace(r"\ ", r"\s+")
+    return re.compile(r"(?<![a-z0-9])" + escaped + r"(?![a-z0-9])", re.I)
+
+
+_PATTERNS = [(alias, canonical, _skill_pattern(alias))
+             for alias, canonical in sorted(SKILL_CATALOG.items(), key=lambda item: -len(item[0]))]
+
+
+def _requirement_type(evidence: str) -> str:
+    if _REQUIRED.search(evidence):
+        return "required"
+    if _PREFERRED.search(evidence):
+        return "preferred"
+    return "mentioned"
+
+
+def _items(values: Any) -> list[str]:
+    if not isinstance(values, (list, tuple, set)):
+        return []
+    result = []
+    for item in values:
+        value = item.get("name") if isinstance(item, dict) else item
+        if isinstance(value, str) and value.strip():
+            result.append(value.strip())
+    return result
+
+
+def extract_job_skills(
+    description: str,
+    *,
+    structured_required: Any = None,
+    structured_preferred: Any = None,
+) -> list[dict[str, str]]:
+    """Extract known skill names and conservative requirement evidence."""
+    if not isinstance(description, str):
+        description = ""
+    found: dict[str, dict[str, str]] = {}
+
+    def add(name: str, kind: str, evidence: str):
+        key = _normalised(name)
+        if not key:
+            return
+        priority = {"mentioned": 0, "preferred": 1, "required": 2}
+        existing = found.get(key)
+        if existing is None or priority[kind] > priority[existing["requirement_type"]]:
+            found[key] = {
+                "name": name, "normalized_name": key,
+                "requirement_type": kind, "evidence": evidence[:300],
+                "extraction_method": "deterministic_skill_dictionary",
+                "extraction_version": EXTRACTION_VERSION,
+            }
+
+    for name in _items(structured_required):
+        add(name, "required", "Explicit structured source field: required")
+    for name in _items(structured_preferred):
+        add(name, "preferred", "Explicit structured source field: preferred")
+
+    for segment in re.split(r"(?<=[.!?;])\s+|[\n\r]+", description):
+        excerpt = segment.strip()
+        if not excerpt:
+            continue
+        kind = _requirement_type(excerpt)
+        for alias, canonical, pattern in _PATTERNS:
+            if pattern.search(excerpt):
+                add(canonical, kind, excerpt)
+
+    return sorted(found.values(), key=lambda item: (item["name"].casefold(), item["requirement_type"]))
