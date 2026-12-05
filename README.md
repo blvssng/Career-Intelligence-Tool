@@ -144,7 +144,13 @@ Career-Intelligence-Tool/
 ├── examples/                # Fictional candidate profile
 ├── ingestion/               # Adapters, processing, persistence and sync runner
 ├── matching/                # Explainable candidate-to-vacancy matching
-├── tests/                   # Unit tests for current modules
+├── app.py                   # Streamlit job discovery dashboard
+├── dashboard_data.py        # Parameterised PostgreSQL dashboard queries
+├── scripts/                 # Deployment and smoke-test scripts
+├── requirements.txt         # Streamlit Community Cloud dependency entrypoint
+├── requirements-app.txt     # Optional dashboard dependencies
+├── requirements-db.txt      # Optional PostgreSQL dependency
+├── tests/                   # Unit and PostgreSQL integration tests
 └── README.md
 ```
 
