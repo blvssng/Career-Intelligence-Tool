@@ -188,6 +188,47 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
             self.assertIsNotNone(last_success)
             self.assertIsNone(last_error)
 
+    def test_runner_fetches_multiple_pages_until_total_is_reached(self):
+        calls = []
+        def fake_fetcher(**kwargs):
+            calls.append(kwargs["page"])
+            if kwargs["page"] == 1:
+                return {"totalCount": 3, "jobs": [
+                    {"id": "page-1a", "title": "Data Analyst", "company": "A", "link": "https://jobs.example/1a", "location": "Johannesburg", "snippet": "Analyse datasets."},
+                    {"id": "page-1b", "title": "Data Engineer", "company": "B", "link": "https://jobs.example/1b", "location": "Cape Town", "snippet": "Build data pipelines."},
+                ]}
+            return {"totalCount": 3, "jobs": [
+                {"id": "page-2a", "title": "BI Analyst", "company": "C", "link": "https://jobs.example/2a", "location": "Durban", "snippet": "Build BI reports."},
+            ]}
+        result = run_jooble_sync(
+            self.connection, keywords="data", location="South Africa",
+            api_key="test-key", fetcher=fake_fetcher, results_per_page=2,
+        )
+        self.assertEqual(calls, [1, 2])
+        self.assertEqual(result["pages_fetched"], 2)
+        self.assertEqual(result["records_fetched"], 3)
+        self.assertEqual(result["records_accepted"], 3)
+        self.assertEqual(self._count("jobs"), 3)
+
+    def test_runner_stops_at_configured_page_limit(self):
+        calls = []
+        def fake_fetcher(**kwargs):
+            calls.append(kwargs["page"])
+            return {"totalCount": 1000, "jobs": [
+                {"id": "job-" + str(kwargs["page"]) + "-" + str(i),
+                 "title": "Data Analyst", "company": "Company " + str(i),
+                 "link": "https://jobs.example/" + str(kwargs["page"]) + "-" + str(i),
+                 "location": "South Africa", "snippet": "Analyse datasets."}
+                for i in range(kwargs["results_per_page"])
+            ]}
+        result = run_jooble_sync(
+            self.connection, keywords="data", location="South Africa",
+            api_key="test-key", fetcher=fake_fetcher, max_pages=2, results_per_page=2,
+        )
+        self.assertEqual(calls, [1, 2])
+        self.assertEqual(result["pages_fetched"], 2)
+        self.assertEqual(result["records_fetched"], 4)
+
     def test_runner_acceptance_metric_counts_only_persisted_jobs(self):
         def fake_fetcher(**kwargs):
             return {
