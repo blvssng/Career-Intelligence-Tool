@@ -74,7 +74,7 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
     def setUp(self):
         with self.connection.cursor() as cursor:
             cursor.execute("""
-                TRUNCATE job_source_records, job_category_assignments,
+                TRUNCATE job_duplicate_review_cases, job_source_records, job_category_assignments,
                     raw_job_records, jobs, companies, job_sources
                 RESTART IDENTITY CASCADE
             """)
@@ -114,6 +114,33 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
         self.assertEqual(result["jobs_inserted"], 2)
         self.assertEqual(self._count("jobs"), 2)
         self.assertEqual(self._count("raw_job_records"), 2)
+
+    def test_cross_source_review_case_is_persisted_idempotently(self):
+        batch = {
+            "accepted": [
+                job(source="Jooble", external_id="j-review"),
+                job(source="OtherFeed", external_id="o-review"),
+            ],
+            "cross_source_review": [{
+                "content_fingerprint": "review-fingerprint",
+                "reason": "Matching company, title and location; review required.",
+                "records": [
+                    {"source_name": "Jooble", "source_external_id": "j-review", "source_url": "https://jooble.example/j-review"},
+                    {"source_name": "OtherFeed", "source_external_id": "o-review", "source_url": "https://otherfeed.example/o-review"},
+                ],
+            }],
+        }
+        first = persist_processed_batch(self.connection, batch)
+        second = persist_processed_batch(self.connection, batch)
+        self.assertEqual(first["review_cases_upserted"], 1)
+        self.assertEqual(second["review_cases_upserted"], 1)
+        self.assertEqual(self._count("job_duplicate_review_cases"), 1)
+        with self.connection.cursor() as cursor:
+            cursor.execute("SELECT status, cardinality(matched_job_ids) FROM job_duplicate_review_cases")
+            status, matched_count = cursor.fetchone()
+        self.assertEqual(status, "open")
+        self.assertEqual(matched_count, 2)
+        self.assertEqual(self._count("jobs"), 2)
 
     def test_database_failure_rolls_back_all_records(self):
         bad = job(category_assignments=[{
