@@ -99,8 +99,14 @@ def extract_job_skills(
         if not excerpt:
             continue
         kind = _requirement_type(excerpt)
+        matched_spans = []
         for alias, canonical, pattern in _PATTERNS:
-            if pattern.search(excerpt):
+            for match in pattern.finditer(excerpt):
+                if any(start <= match.start() and end >= match.end()
+                       and prior_canonical != canonical
+                       for start, end, prior_canonical in matched_spans):
+                    continue
                 add(canonical, kind, excerpt)
+                matched_spans.append((match.start(), match.end(), canonical))
 
     return sorted(found.values(), key=lambda item: (item["name"].casefold(), item["requirement_type"]))
