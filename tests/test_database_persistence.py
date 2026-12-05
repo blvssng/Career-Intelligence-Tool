@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from ingestion.database import PersistenceError, connect_from_env, persist_processed_batch
 
@@ -156,6 +156,14 @@ class DatabasePersistenceTests(unittest.TestCase):
         self.assertEqual(conn.commits, 0)
         self.assertEqual(conn.rollbacks, 1)
         self.assertTrue(conn.cursor_instance.closed)
+
+    def test_explicit_database_url_connects_without_environment_variable(self):
+        driver = Mock()
+        connection = object()
+        driver.connect.return_value = connection
+        with patch.dict(os.environ, {}, clear=True), patch.dict("sys.modules", {"psycopg": driver}):
+            self.assertIs(connect_from_env("postgresql://example/db"), connection)
+        driver.connect.assert_called_once_with("postgresql://example/db")
 
     def test_missing_database_url_fails_before_driver_import(self):
         with patch.dict(os.environ, {}, clear=True):
