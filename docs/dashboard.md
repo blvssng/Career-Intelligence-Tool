@@ -3,7 +3,7 @@
 ## What is implemented
 
 The first Streamlit interface is available in the repository root as app.py. It provides:
-- Vacancy browsing with search, career category, experience, arrangement and country filters.
+- Vacancy browsing with search, career category, experience, work-arrangement, remote-scope and unrestricted two-letter country-code filters.
 - Vacancy detail panels with original source links and structured skill/category evidence.
 - Optional candidate-profile JSON upload with structural validation.
 - Deterministic match explanations and a separate eligibility status.
