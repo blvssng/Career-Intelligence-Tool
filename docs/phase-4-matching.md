@@ -21,3 +21,7 @@ Geography and work arrangement do not inflate or reduce the skills-fit score. El
 
 ## Limitations and next evaluation
 This is a baseline, not a trained model. It does not infer skills from job-description mentions, calculate years of experience, assess qualification equivalence, or make legal eligibility decisions. Before production ranking, evaluate on a human-labelled set and report precision/recall and ranking relevance. Candidate data should remain local/private and must not be committed to the public repository.
+
+
+## Geographic market ordering
+The engine also returns a separate market-priority label. South African vacancies are grouped as the local market. Remote vacancies are ordered United States, United Kingdom, Europe, then other international markets. Non-remote international roles and unknown locations are separate groups. This ordering does not change the match score or eligibility result, and it never removes a role from discovery. A remote vacancy can still be ineligible or unknown for a South African applicant.
