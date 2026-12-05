@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from matching.engine import assess_eligibility, infer_experience_level, match_job_to_candidate
+from matching.engine import assess_eligibility, infer_experience_level, market_priority, match_job_to_candidate
 
 SAMPLE = Path(__file__).resolve().parents[1] / "examples" / "sample_candidate_profile.json"
 
@@ -99,6 +99,31 @@ class MatchingEngineTests(unittest.TestCase):
         result = match_job_to_candidate(profile, self.job)
         self.assertEqual(result["matched_required_skills"], [])
         self.assertEqual(result["missing_required_skills"], ["excel", "sql"])
+
+    def test_market_priority_keeps_south_africa_as_dedicated_local_market(self):
+        self.assertEqual(market_priority({"country_code": "ZA", "work_arrangement": "onsite"})["rank"], 0)
+
+    def test_remote_market_priority_orders_us_uk_europe_then_other(self):
+        cases = [
+            ({"country_code": "US", "work_arrangement": "remote"}, 1),
+            ({"country_code": "GB", "work_arrangement": "remote"}, 2),
+            ({"country_code": "DE", "work_arrangement": "remote"}, 3),
+            ({"location_text": "Europe", "work_arrangement": "remote"}, 3),
+            ({"country_code": "AU", "work_arrangement": "remote"}, 4),
+        ]
+        for job, expected in cases:
+            with self.subTest(job=job):
+                self.assertEqual(market_priority(job)["rank"], expected)
+
+    def test_non_remote_international_roles_are_not_given_remote_priority(self):
+        result = market_priority({"country_code": "GB", "work_arrangement": "onsite"})
+        self.assertEqual(result["rank"], 5)
+
+    def test_market_priority_does_not_change_eligibility_or_fit(self):
+        job = {"title": "Data Analyst", "work_arrangement": "remote", "country_code": "US"}
+        result = match_job_to_candidate(self.profile, job)
+        self.assertEqual(result["market_priority"]["rank"], 1)
+        self.assertEqual(result["eligibility"]["status"], "unknown")
 
     def test_invalid_inputs_raise_type_error(self):
         with self.assertRaises(TypeError):
