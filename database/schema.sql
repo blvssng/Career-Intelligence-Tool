@@ -17,6 +17,9 @@ CREATE TABLE job_sources (
  base_url TEXT,
  terms_url TEXT,
  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+ last_checked_at TIMESTAMPTZ,
+ last_successful_sync_at TIMESTAMPTZ,
+ last_error TEXT,
  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
