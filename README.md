@@ -178,6 +178,7 @@ The Jooble and development-only Jobicy adapters, canonical normalisation, batch 
 - [Job classification rules](docs/classification-rules.md)
 - [Candidate profile and master CV design](docs/candidate-profile-and-master-cv.md)
 - [Phase 4 matching design and limitations](docs/phase-4-matching.md)
+- [Dashboard setup and privacy boundaries](docs/dashboard.md)
 - [Fictional candidate profile example](examples/sample_candidate_profile.json)
 - Candidate profile structure validator: `candidate_profile/validation.py`
 
