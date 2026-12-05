@@ -54,6 +54,11 @@ def _requirement_type(evidence: str, skill_start: int, skill_end: int) -> str:
     if not signals:
         return "mentioned"
     nearest = min(distance for distance, _ in signals)
+    negative_distances = []
+    for marker in _NOT_REQUIRED.finditer(evidence):
+        negative_distances.append(max(skill_start - marker.end(), marker.start() - skill_end, 0))
+    if negative_distances and min(negative_distances) <= nearest:
+        return "mentioned"
     nearest_kinds = {kind for distance, kind in signals if distance == nearest}
     return nearest_kinds.pop() if len(nearest_kinds) == 1 else "mentioned"
 
