@@ -36,6 +36,16 @@ class IngestionPipelineTests(unittest.TestCase):
         self.assertEqual(result["summary"]["records_accepted"], 1)
         self.assertEqual(result["accepted"][0]["category_assignments"][0]["category"], "analytics")
 
+    def test_extracts_skill_mentions_without_promoting_them_to_requirements(self):
+        result = process_job_records([record(description="The team uses Python, SQL and Power BI.")])
+        skills = {item["name"]: item["requirement_type"] for item in result["accepted"][0]["job_skills"]}
+        self.assertEqual(skills, {"Power BI": "mentioned", "Python": "mentioned", "SQL": "mentioned"})
+
+    def test_extracts_explicit_required_and_preferred_skill_evidence(self):
+        result = process_job_records([record(description="Required skills: Python and SQL. Power BI is nice to have.")])
+        skills = {item["name"]: item["requirement_type"] for item in result["accepted"][0]["job_skills"]}
+        self.assertEqual(skills, {"Power BI": "preferred", "Python": "required", "SQL": "required"})
+
     def test_rejects_invalid_record_without_stopping_batch(self):
         result = process_job_records([
             record(),
