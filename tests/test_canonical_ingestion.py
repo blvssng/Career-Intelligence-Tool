@@ -61,7 +61,7 @@ class CanonicalIngestionTests(unittest.TestCase):
 
     def test_maps_jobicy_employment_list(self):
         result = normalise_job_record(sample_record(employment_type=["full-time", "contract"]))
-        self.assertIn(result["employment_type"], {"contract", "permanent"})
+        self.assertEqual(result["employment_type"], "unspecified")
 
     def test_unknown_employment_and_experience_are_safe(self):
         result = normalise_job_record(sample_record(
@@ -90,6 +90,10 @@ class CanonicalIngestionTests(unittest.TestCase):
     def test_rejects_non_http_source_url(self):
         with self.assertRaisesRegex(JobRecordError, "HTTP"):
             normalise_job_record(sample_record(source_url="javascript:alert(1)"))
+
+    def test_rejects_non_boolean_relocation_flag(self):
+        with self.assertRaisesRegex(JobRecordError, "true, false or null"):
+            normalise_job_record(sample_record(relocation_required="maybe"))
 
     def test_rejects_bad_country_code(self):
         with self.assertRaisesRegex(JobRecordError, "two-letter"):
