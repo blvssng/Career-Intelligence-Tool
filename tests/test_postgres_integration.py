@@ -337,5 +337,17 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
         self.assertEqual(stored[0]["job_skills"][0]["requirement_type"], "preferred")
 
 
+    def test_dashboard_shows_mentioned_skills_without_using_them_as_requirements(self):
+        persist_processed_batch(self.connection, {"accepted": [job(job_skills=[
+            {"name": "Python", "normalized_name": "python", "requirement_type": "mentioned",
+             "evidence": "Python is used.", "extraction_method": "test", "extraction_version": "1.0"},
+            {"name": "SQL", "normalized_name": "sql", "requirement_type": "required",
+             "evidence": "SQL is required.", "extraction_method": "test", "extraction_version": "1.0"},
+        ])]})
+        vacancy = fetch_jobs(self.connection)[0]
+        skill_types = {item["name"]: item["requirement_type"] for item in vacancy["job_skills"]}
+        self.assertEqual(skill_types, {"Python": "mentioned", "SQL": "required"})
+
+
 if __name__ == "__main__":
     unittest.main()
