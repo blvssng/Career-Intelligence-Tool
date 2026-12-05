@@ -174,27 +174,27 @@ with tab_market:
     with left:
         st.markdown("**Vacancies by career area**")
         if market["categories"]:
-            st.bar_chart({row["label"]: row["vacancies"] for row in market["categories"]})
+            st.bar_chart({"Vacancies": {row["label"]: row["vacancies"] for row in market["categories"]}})
         else:
             st.info("No category assignments are available yet.")
         st.markdown("**Most requested structured skills**")
         if market["skills"]:
-            st.bar_chart({row["label"]: row["vacancies"] for row in market["skills"]})
+            st.bar_chart({"Vacancies": {row["label"]: row["vacancies"] for row in market["skills"]}})
         else:
             st.info("No structured skill evidence is available yet.")
     with right:
         st.markdown("**Vacancies by country**")
         if market["countries"]:
-            st.bar_chart({row["label"]: row["vacancies"] for row in market["countries"]})
+            st.bar_chart({"Vacancies": {row["label"]: row["vacancies"] for row in market["countries"]}})
         else:
             st.info("No country data is available yet.")
         st.markdown("**Experience levels**")
         if market["experience"]:
-            st.bar_chart({row["label"]: row["vacancies"] for row in market["experience"]})
+            st.bar_chart({"Vacancies": {row["label"]: row["vacancies"] for row in market["experience"]}})
         else:
             st.info("No experience-level data is available yet.")
     st.markdown("**Weekly posting trend**")
     if market["weekly_postings"]:
-        st.line_chart({row["label"]: row["vacancies"] for row in market["weekly_postings"]})
+        st.line_chart({"Vacancies": {row["label"]: row["vacancies"] for row in market["weekly_postings"]}})
     else:
         st.info("No posting-date history is available yet.")
