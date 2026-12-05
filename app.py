@@ -21,7 +21,13 @@ border: 1px solid var(--border-color); padding: 16px; border-radius: 12px;}
 """, unsafe_allow_html=True)
 st.title("Career Intelligence")
 st.caption("A focused job-discovery workspace for analytics, data engineering, data science and BI.")
-database_configured = bool(os.getenv("DATABASE_URL"))
+database_url = os.getenv("DATABASE_URL", "").strip()
+if not database_url:
+    try:
+        database_url = str(st.secrets.get("DATABASE_URL", "")).strip()
+    except Exception:
+        database_url = ""
+database_configured = bool(database_url)
 if database_configured:
     st.success("Live database mode · vacancy records are read from PostgreSQL")
 else:
@@ -37,7 +43,7 @@ with st.sidebar:
     st.divider()
     st.subheader("Candidate profile")
     profile_file = st.file_uploader("Upload your profile JSON", type=["json"])
-    st.caption("Profile data stays in this browser session and is not written to the public repository.")
+    st.caption("Profile data is processed in the app session and is not saved to the database or repository. On hosted services, it is still transmitted to and processed by the hosting server; use a sanitised profile until privacy requirements are reviewed.")
 
 profile = None
 if profile_file is not None:
@@ -66,7 +72,7 @@ Jobicy is intentionally not enabled for public aggregation while its permission 
     st.stop()
 
 try:
-    connection = connect_from_env()
+    connection = connect_from_env(database_url)
     try:
         metrics = fetch_dashboard_metrics(connection)
         jobs = fetch_jobs(connection, search=search,
