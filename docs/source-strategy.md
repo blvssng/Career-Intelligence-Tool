@@ -32,7 +32,7 @@ Where the source does not clearly state eligibility, retain `unknown`; do not in
 
 | Source | Access model | Coverage and useful fields | Conditions / limitations | Decision |
 |---|---|---|---|---|
-| Jooble | Free REST API key, country-specific | Country-focused search; supports South African market queries and provides original listing links | Requires registration and a country-specific key; published quota and reuse/display terms must be checked before use. Live API access is not yet verified. | **First South African integration candidate, pending key and terms check** |
+| Jooble | Free REST API key, country-specific | Country-focused search; supports South African market queries and provides original listing links | Requires registration and a country-specific key. Current Jooble documentation lists 100 requests per day per country key, resetting at midnight UTC. The runner uses up to five pages per daily run by default. Reuse/display terms still require confirmation. Live API access is not yet verified. | **First South African integration candidate, pending key and terms check** |
 | We Work Remotely | Public RSS feeds | Remote jobs across multiple categories; feed items link to source listings | Its RSS page invites feed use with attribution, but its broader terms restrict using WWR data to build a job-search service and state that product/API use is limited. Whether the RSS permission covers this project is not clear. Obtain written clarification before ingesting, storing or displaying listings. | **Do not enable; written permission/clarification required** |
 | Remotive | Public API and RSS | Curated remote roles, searchable/filterable API | API listings are delayed by 24 hours. Must credit and link to Remotive. Terms restrict submitting its listings to third-party job indexes; defer until our display/indexing approach is confirmed to comply. | **Defer pending terms review** |
 | Jobicy | Public REST API; no key required for standard feed | Remote jobs; structured job data and cursor pagination | Its fair-use policy raises a material restriction for competing job aggregators. Do not publish or enable its listings until written permission or a documented terms review confirms the intended use is allowed. | **Development-only prototype; not approved for public production** |
@@ -40,7 +40,7 @@ Where the source does not clearly state eligibility, retain `unknown`; do not in
 
 ## Initial implementation decision
 
-Start with **Jooble for South African discovery**, once a free country-specific key is obtained and its reuse/display terms are confirmed. The adapter is implemented but has only been tested with mocked responses; live API access is not yet verified.
+Start with **Jooble for South African discovery**, once a free country-specific key is obtained and its reuse/display terms are confirmed. The adapter is implemented but has only been tested with mocked responses; live API access is not yet verified. Current published free quota is 100 requests/day per country key, so the default five-page cap conserves quota.
 
 Jobicy must remain disabled for public aggregation until its fair-use restriction is resolved in writing or through a documented terms review. We Work Remotely must remain disabled until written clarification confirms that its public RSS permission covers this job-discovery product. The RSS page's attribution invitation does not by itself resolve the broader job-search-service restriction.
 
