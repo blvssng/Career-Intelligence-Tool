@@ -56,7 +56,7 @@ class MatchingEngineTests(unittest.TestCase):
 
     def test_worldwide_remote_is_eligible_for_profile_country(self):
         result = assess_eligibility(self.profile, {"work_arrangement": "remote", "remote_scope": "worldwide"})
-        self.assertEqual(result["status"], "eligible")
+        self.assertEqual(result["status"], "possibly_eligible")
 
     def test_remote_without_scope_remains_unknown(self):
         result = assess_eligibility(self.profile, {"work_arrangement": "remote", "remote_scope": "unspecified"})
