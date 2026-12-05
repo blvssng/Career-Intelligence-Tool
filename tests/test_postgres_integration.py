@@ -11,6 +11,7 @@ except ImportError:
 
 from ingestion.database import persist_processed_batch
 from ingestion.runner import run_jooble_sync
+from dashboard_data import fetch_dashboard_metrics, fetch_jobs, fetch_source_health
 
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
@@ -281,6 +282,23 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
             self.assertIn("timeout", error)
             cursor.execute("SELECT last_error FROM job_sources WHERE name='Jooble'")
             self.assertIn("timeout", cursor.fetchone()[0])
+
+
+    def test_dashboard_queries_read_persisted_jobs_and_source_health(self):
+        persist_processed_batch(self.connection, {"accepted": [job()]})
+        jobs = fetch_jobs(self.connection, category="analytics", country_code="ZA")
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]["title"], "Data Analyst")
+        self.assertEqual(jobs[0]["country_code"], "ZA")
+        self.assertEqual(jobs[0]["category_assignments"][0]["category"], "analytics")
+        self.assertEqual(jobs[0]["sources"][0]["name"], "Jooble")
+
+        metrics = fetch_dashboard_metrics(self.connection)
+        self.assertEqual(metrics["active_jobs"], 1)
+        self.assertEqual(metrics["south_africa_jobs"], 1)
+
+        sources = fetch_source_health(self.connection)
+        self.assertEqual([item["name"] for item in sources], ["Jooble"])
 
 
 if __name__ == "__main__":
