@@ -46,6 +46,12 @@ class IngestionPipelineTests(unittest.TestCase):
         skills = {item["name"]: item["requirement_type"] for item in result["accepted"][0]["job_skills"]}
         self.assertEqual(skills, {"Power BI": "preferred", "Python": "required", "SQL": "required"})
 
+    def test_ingestion_infers_only_unambiguous_experience_level(self):
+        inferred = process_job_records([record(experience_level="unspecified", title="Junior Data Analyst")])
+        self.assertEqual(inferred["accepted"][0]["experience_level"], "junior")
+        ambiguous = process_job_records([record(experience_level="unspecified", title="Senior Data Analyst", description="Graduate programme.")])
+        self.assertEqual(ambiguous["accepted"][0]["experience_level"], "unspecified")
+
     def test_rejects_invalid_record_without_stopping_batch(self):
         result = process_job_records([
             record(),
