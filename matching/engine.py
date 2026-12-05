@@ -8,22 +8,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from classification.experience import infer_experience_level
+
 METHOD_VERSION = "1.0"
-LEVELS = (
-    "internship", "graduate", "entry", "junior", "associate",
-    "intermediate", "senior", "lead", "principal", "manager",
-)
-LEVEL_ALIASES = {
-    "intern": "internship", "internship": "internship",
-    "graduate": "graduate", "new graduate": "graduate", "graduate programme": "graduate",
-    "entry level": "entry", "entry-level": "entry", "early career": "entry",
-    "junior": "junior", "jr": "junior", "associate": "associate",
-    "mid level": "intermediate", "mid-level": "intermediate",
-    "intermediate": "intermediate", "senior": "senior", "sr": "senior",
-    "lead": "lead", "principal": "principal", "manager": "manager",
-}
-
-
 def _normalise_skill(value: Any) -> str:
     if not isinstance(value, str):
         return ""
@@ -39,22 +26,6 @@ def _strings(values: Any) -> list[str]:
         if isinstance(value, str) and value.strip():
             result.append(value.strip())
     return result
-
-
-def infer_experience_level(job: dict[str, Any]) -> str:
-    """Use explicit canonical level first; otherwise require a clear phrase."""
-    explicit = job.get("experience_level")
-    if isinstance(explicit, str):
-        token = LEVEL_ALIASES.get(explicit.casefold().strip(), explicit.casefold().strip())
-        if token in LEVELS and token != "unspecified":
-            return token
-    text = " ".join(str(job.get(key) or "") for key in ("title", "description"))
-    text = text.casefold()
-    found = set()
-    for phrase, level in LEVEL_ALIASES.items():
-        if re.search(r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])", text):
-            found.add(level)
-    return next(iter(found)) if len(found) == 1 else "unspecified"
 
 
 def assess_eligibility(profile: dict[str, Any], job: dict[str, Any]) -> dict[str, str]:
