@@ -12,6 +12,7 @@ class FakeCursor:
         self.connection = connection
         self.row = None
         self.closed = False
+        self.inserted_jobs = 0
 
     def execute(self, sql, params=()):
         compact = " ".join(sql.split())
@@ -23,7 +24,8 @@ class FakeCursor:
         elif "INSERT INTO companies" in compact:
             self.row = ("company-id",)
         elif "INSERT INTO jobs" in compact:
-            self.row = ("job-id",)
+            self.inserted_jobs += 1
+            self.row = (f"job-id-{self.inserted_jobs}",)
         elif "SELECT id FROM job_categories" in compact:
             self.row = (1,)
         elif "SELECT job_id FROM job_source_records" in compact:
