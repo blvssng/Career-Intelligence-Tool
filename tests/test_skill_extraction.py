@@ -39,6 +39,10 @@ class SkillExtractionTests(unittest.TestCase):
         result = extract_job_skills("Experience with a proprietary tool named QuantumFlux.")
         self.assertEqual(result, [])
 
+    def test_longer_skill_names_suppress_nested_aliases(self):
+        result = extract_job_skills("Experience with Microsoft SQL Server.")
+        self.assertEqual([item["name"] for item in result], ["Microsoft SQL Server"])
+
     def test_non_string_description_is_safe(self):
         self.assertEqual(extract_job_skills(None), [])
 
