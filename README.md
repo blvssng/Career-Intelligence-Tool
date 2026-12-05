@@ -137,7 +137,7 @@ We are developing the platform in stages so that each part can be tested before 
 Career-Intelligence-Tool/
 ├── .github/workflows/       # Tests and opt-in daily ingestion
 ├── candidate_profile/       # Candidate profile validation
-├── classification/          # Explainable job-category rules
+├── classification/          # Explainable category rules and skill extraction
 ├── database/schema.sql      # PostgreSQL schema
 ├── database/migrations/     # Versioned schema migrations
 ├── docs/                    # Product, source and technical documentation
@@ -179,6 +179,7 @@ The Jooble and development-only Jobicy adapters, canonical normalisation, batch 
 - [Candidate profile and master CV design](docs/candidate-profile-and-master-cv.md)
 - [Phase 4 matching design and limitations](docs/phase-4-matching.md)
 - [Dashboard setup and privacy boundaries](docs/dashboard.md)
+- [Conservative job-skill extraction](docs/skill-extraction.md)
 - [Fictional candidate profile example](examples/sample_candidate_profile.json)
 - Candidate profile structure validator: `candidate_profile/validation.py`
 
