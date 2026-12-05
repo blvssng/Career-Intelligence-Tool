@@ -69,9 +69,9 @@ class MatchingEngineTests(unittest.TestCase):
         })
         self.assertEqual(result["status"], "ineligible")
 
-    def test_same_country_onsite_is_eligible(self):
+    def test_same_country_onsite_is_only_possibly_eligible(self):
         result = assess_eligibility(self.profile, {"work_arrangement": "onsite", "country_code": "ZA"})
-        self.assertEqual(result["status"], "eligible")
+        self.assertEqual(result["status"], "possibly_eligible")
 
     def test_foreign_onsite_without_relocation_evidence_is_unknown(self):
         result = assess_eligibility(self.profile, {"work_arrangement": "onsite", "country_code": "GB"})
