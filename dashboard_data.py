@@ -108,3 +108,52 @@ def fetch_dashboard_metrics(connection):
         raise DashboardDataError(f"Could not load dashboard metrics: {exc}") from exc
     finally:
         cursor.close()
+
+def fetch_market_insights(connection):
+    """Return aggregate market signals without exposing candidate information."""
+    queries = {
+        "categories": """
+            SELECT cat.code AS label, COUNT(DISTINCT ca.job_id) AS vacancies
+            FROM job_category_assignments ca
+            JOIN job_categories cat ON cat.id=ca.category_id
+            JOIN jobs j ON j.id=ca.job_id AND j.is_active=TRUE
+            WHERE ca.review_status <> 'rejected'
+            GROUP BY cat.code ORDER BY vacancies DESC, label
+        """,
+        "countries": """
+            SELECT COALESCE(country_code, 'Unknown') AS label, COUNT(*) AS vacancies
+            FROM jobs WHERE is_active=TRUE
+            GROUP BY country_code ORDER BY vacancies DESC, label LIMIT 15
+        """,
+        "experience": """
+            SELECT COALESCE(experience_level, 'unspecified') AS label, COUNT(*) AS vacancies
+            FROM jobs WHERE is_active=TRUE
+            GROUP BY experience_level ORDER BY vacancies DESC, label
+        """,
+        "skills": """
+            SELECT sk.name AS label, COUNT(DISTINCT js.job_id) AS vacancies
+            FROM job_skills js JOIN skills sk ON sk.id=js.skill_id
+            JOIN jobs j ON j.id=js.job_id AND j.is_active=TRUE
+            WHERE js.requirement_type IN ('required','preferred')
+            GROUP BY sk.name ORDER BY vacancies DESC, label LIMIT 20
+        """,
+        "weekly_postings": """
+            SELECT to_char(date_trunc('week', posted_at), 'YYYY-MM-DD') AS label,
+                COUNT(*) AS vacancies
+            FROM jobs WHERE is_active=TRUE AND posted_at IS NOT NULL
+            GROUP BY date_trunc('week', posted_at)
+            ORDER BY date_trunc('week', posted_at) DESC LIMIT 12
+        """,
+    }
+    cursor = connection.cursor()
+    try:
+        result = {}
+        for key, sql in queries.items():
+            cursor.execute(sql)
+            result[key] = _fetch_dicts(cursor)
+        result["weekly_postings"].reverse()
+        return result
+    except Exception as exc:
+        raise DashboardDataError(f"Could not load market insights: {exc}") from exc
+    finally:
+        cursor.close()
