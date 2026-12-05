@@ -46,6 +46,43 @@ class CandidateProfileValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ProfileValidationError, "work_arrangements"):
             validate_profile(profile)
 
+    def test_rejects_non_object_career_target(self):
+        profile = copy.deepcopy(self.profile)
+        profile["career_targets"][0] = "Data Analyst"
+        with self.assertRaisesRegex(ProfileValidationError, "career_targets\[0\].*object"):
+            validate_profile(profile)
+
+    def test_rejects_non_string_evidence_reference(self):
+        profile = copy.deepcopy(self.profile)
+        profile["skills"][0]["evidence_refs"] = [123]
+        with self.assertRaisesRegex(ProfileValidationError, "must be a non-empty string"):
+            validate_profile(profile)
+
+    def test_rejects_end_date_before_start_date(self):
+        profile = copy.deepcopy(self.profile)
+        profile["education"][0]["start_date"] = "2024-01"
+        profile["education"][0]["end_date"] = "2023-12"
+        with self.assertRaisesRegex(ProfileValidationError, "end_date must not be before"):
+            validate_profile(profile)
+
+    def test_rejects_non_text_responsibility(self):
+        profile = copy.deepcopy(self.profile)
+        profile["experience"][0]["responsibilities"][0] = None
+        with self.assertRaisesRegex(ProfileValidationError, "responsibilities\[0\]"):
+            validate_profile(profile)
+
+    def test_rejects_invalid_country_code(self):
+        profile = copy.deepcopy(self.profile)
+        profile["identity"]["country_code"] = "South Africa"
+        with self.assertRaisesRegex(ProfileValidationError, "two-letter uppercase ISO"):
+            validate_profile(profile)
+
+    def test_rejects_duplicate_target_priorities(self):
+        profile = copy.deepcopy(self.profile)
+        profile["career_targets"][1]["priority"] = profile["career_targets"][0]["priority"]
+        with self.assertRaisesRegex(ProfileValidationError, "duplicate career target priority"):
+            validate_profile(profile)
+
 
 if __name__ == "__main__":
     unittest.main()
