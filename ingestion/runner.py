@@ -37,13 +37,19 @@ def run_jooble_sync(
     api_key: str | None = None,
     api_base_url: str | None = None,
     fetcher: Callable[..., dict[str, Any]] = fetch_jooble_jobs,
+    max_pages: int = 5,
+    results_per_page: int = 20,
 ) -> dict[str, Any]:
-    """Fetch one Jooble page, process it, persist it and record sync health.
+    """Fetch bounded Jooble pages, persist them and record sync health.
 
-    An API/network failure is recorded as a failed pipeline run and returned
-    without marking any previously collected vacancy inactive.
+    Pagination stops at the provider total, a short page, or the configured
+    page cap to conserve the country-specific API quota.
     """
     api_base_url = api_base_url or os.getenv("JOOBLE_API_BASE_URL") or "https://za.jooble.org/api/"
+    if not 1 <= max_pages <= 20:
+        raise ValueError("max_pages must be between 1 and 20")
+    if not 1 <= results_per_page <= 100:
+        raise ValueError("results_per_page must be between 1 and 100")
     started_at = _utc_now()
     cursor = connection.cursor()
     try:
@@ -68,17 +74,34 @@ def run_jooble_sync(
     cursor.close()
 
     try:
-        response = fetcher(
-            keywords=keywords,
-            location=location,
-            api_key=api_key,
-            api_base_url=api_base_url,
-        )
-        if not isinstance(response, dict) or not isinstance(response.get("jobs", []), list):
-            raise ValueError("Jooble response must be an object containing a jobs list")
+        raw_jobs = []
+        provider_total_count = None
+        pages_fetched = 0
+        for page in range(1, max_pages + 1):
+            response = fetcher(
+                keywords=keywords,
+                location=location,
+                api_key=api_key,
+                api_base_url=api_base_url,
+                page=page,
+                results_per_page=results_per_page,
+            )
+            if not isinstance(response, dict) or not isinstance(response.get("jobs", []), list):
+                raise ValueError("Jooble response must be an object containing a jobs list")
+            page_jobs = response.get("jobs", [])
+            raw_jobs.extend(page_jobs)
+            pages_fetched += 1
+            if provider_total_count is None and response.get("totalCount") is not None:
+                try:
+                    provider_total_count = max(0, int(response["totalCount"]))
+                except (TypeError, ValueError):
+                    provider_total_count = None
+            if len(page_jobs) < results_per_page:
+                break
+            if provider_total_count is not None and len(raw_jobs) >= provider_total_count:
+                break
 
         retrieved_at = _utc_now()
-        raw_jobs = response.get("jobs", [])
         normalised = []
         adapter_rejected = []
         for index, raw in enumerate(raw_jobs):
@@ -105,7 +128,9 @@ def run_jooble_sync(
         metrics = {
             "query_location": location,
             "query_keywords": keywords,
-            "provider_total_count": response.get("totalCount"),
+            "provider_total_count": provider_total_count,
+            "pages_fetched": pages_fetched,
+            "page_limit": max_pages,
             "persistence": persisted,
             "cross_source_review_groups": processed["summary"]["cross_source_review_groups"],
             "records_persisted": accepted_total,
@@ -133,6 +158,7 @@ def run_jooble_sync(
             "run_id": str(run_id),
             "status": status,
             "records_fetched": len(raw_jobs),
+            "pages_fetched": pages_fetched,
             "records_accepted": accepted_total,
             "records_rejected": rejected_total,
             "duplicates_found": duplicate_total,
