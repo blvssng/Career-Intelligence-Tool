@@ -45,8 +45,8 @@ class JobicyNormalisationTests(unittest.TestCase):
             "url": "https://jobicy.com/jobs/usa-role",
         }
         result = normalise_job(job)
-        self.assertEqual(result["remote_scope"], "region")
-        self.assertEqual(result["eligible_country_codes"], [])
+        self.assertEqual(result["remote_scope"], "country")
+        self.assertEqual(result["eligible_country_codes"], ["US"])
 
     def test_missing_required_fields_are_rejected(self):
         with self.assertRaises(ValueError):
