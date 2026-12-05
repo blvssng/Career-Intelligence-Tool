@@ -32,24 +32,19 @@ Where the source does not clearly state eligibility, retain `unknown`; do not in
 
 | Source | Access model | Coverage and useful fields | Conditions / limitations | Decision |
 |---|---|---|---|---|
-| Jobicy | Public REST API; no key required for standard feed | Remote jobs; supports location, industry/category and keyword filters; structured job data and cursor pagination | Credit Jobicy and link to its listing. Public feed covers recent postings; direct original ATS application URLs require optional paid access. Respect fair-use rate limits and cache responses. | **First integration candidate** |
-| We Work Remotely | Public RSS feeds | Remote jobs across multiple categories; feed items link to source listings | Attribute and link back to We Work Remotely. Feed categories may not map neatly to the four Career Intelligence categories, so our classifier must do the mapping. | **Second integration candidate** |
+| Jooble | Free REST API key, country-specific | Country-focused search; supports South African market queries and provides original listing links | Requires registration and a country-specific key; published quota and reuse/display terms must be checked before use. Live API access is not yet verified. | **First South African integration candidate, pending key and terms check** |
+| We Work Remotely | Public RSS feeds | Remote jobs across multiple categories; feed items link to source listings | Attribute and link to original listings; verify that the planned aggregation, storage and display comply with current terms before enabling. | **Later candidate, pending terms review** |
 | Remotive | Public API and RSS | Curated remote roles, searchable/filterable API | API listings are delayed by 24 hours. Must credit and link to Remotive. Terms restrict submitting its listings to third-party job indexes; defer until our display/indexing approach is confirmed to comply. | **Defer pending terms review** |
-| Jooble | Free REST API key, country-specific | Country-focused job search; response includes title, location, snippet, salary, source, link, company and update time | Current documentation describes 100 requests/day per key, with separate keys for country domains. Requires registration; check reuse/display terms before integration. | **Later candidate for country coverage** |
+| Jobicy | Public REST API; no key required for standard feed | Remote jobs; structured job data and cursor pagination | Its fair-use policy raises a material restriction for competing job aggregators. Do not publish or enable its listings until written permission or a documented terms review confirms the intended use is allowed. | **Development-only prototype; not approved for public production** |
 | USAJOBS | API credentials requested through developer portal | Public US government vacancies | Requires API access request and compliance with USAJOBS terms; government vacancies are only one segment of the market. | **Optional US-specific source** |
 
 ## Initial implementation decision
 
-Start with **Jobicy**, then add **We Work Remotely** after the first adapter and tests are working.
+Start with **Jooble for South African discovery**, once a free country-specific key is obtained and its reuse/display terms are confirmed. The adapter is implemented but has only been tested with mocked responses; live API access is not yet verified.
 
-Why this order:
+Jobicy must remain disabled for public aggregation until its fair-use restriction is resolved in writing or through a documented terms review. We Work Remotely remains a later candidate pending a terms review.
 
-1. Jobicy provides structured JSON without requiring a key or payment for the public feed.
-2. Its API is designed for job-discovery products and allows storage and processing subject to attribution and fair-use conditions.
-3. We Work Remotely provides a simple public RSS feed that can be integrated using Python's standard XML tooling or a small RSS dependency.
-4. Keeping source adapters separate means a failure or terms change at one provider will not stop other sources from syncing.
-
-These first integrations are remote-job sources, not a complete feed of every South African, US, UK or European vacancy. We will add country-specific sources as their access conditions are verified.
+Keeping source adapters separate means a failure or terms change at one provider will not stop other sources from syncing. These sources do not provide complete coverage of every South African, US, UK or European vacancy, so coverage limitations must be visible.
 
 ## Ingestion and data-handling requirements
 
