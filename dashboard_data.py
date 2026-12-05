@@ -61,7 +61,7 @@ def fetch_jobs(connection, *, search="", category="", experience_level="",
             COALESCE((SELECT jsonb_agg(DISTINCT jsonb_build_object(
                 'name', sk.name, 'requirement_type', js.requirement_type))
                 FROM job_skills js JOIN skills sk ON sk.id=js.skill_id
-                WHERE js.job_id=j.id AND js.requirement_type IN ('required','preferred')), '[]'::jsonb) AS job_skills,
+                WHERE js.job_id=j.id), '[]'::jsonb) AS job_skills,
             COALESCE((SELECT jsonb_agg(DISTINCT jsonb_build_object(
                 'name', src.name, 'url', COALESCE(jsr.source_url, r.source_url)))
                 FROM job_source_records jsr
