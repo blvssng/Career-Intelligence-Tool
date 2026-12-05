@@ -45,12 +45,17 @@ _PATTERNS = [(alias, canonical, _skill_pattern(alias))
              for alias, canonical in sorted(SKILL_CATALOG.items(), key=lambda item: -len(item[0]))]
 
 
-def _requirement_type(evidence: str) -> str:
-    if _REQUIRED.search(evidence):
-        return "required"
-    if _PREFERRED.search(evidence):
-        return "preferred"
-    return "mentioned"
+def _requirement_type(evidence: str, skill_start: int, skill_end: int) -> str:
+    signals = []
+    for pattern, kind in ((_REQUIRED, "required"), (_PREFERRED, "preferred")):
+        for marker in pattern.finditer(evidence):
+            distance = max(skill_start - marker.end(), marker.start() - skill_end, 0)
+            signals.append((distance, kind))
+    if not signals:
+        return "mentioned"
+    nearest = min(distance for distance, _ in signals)
+    nearest_kinds = {kind for distance, kind in signals if distance == nearest}
+    return nearest_kinds.pop() if len(nearest_kinds) == 1 else "mentioned"
 
 
 def _items(values: Any) -> list[str]:
@@ -98,7 +103,6 @@ def extract_job_skills(
         excerpt = segment.strip()
         if not excerpt:
             continue
-        kind = _requirement_type(excerpt)
         matched_spans = []
         for alias, canonical, pattern in _PATTERNS:
             for match in pattern.finditer(excerpt):
@@ -106,7 +110,7 @@ def extract_job_skills(
                        and prior_canonical != canonical
                        for start, end, prior_canonical in matched_spans):
                     continue
-                add(canonical, kind, excerpt)
+                add(canonical, _requirement_type(excerpt, match.start(), match.end()), excerpt)
                 matched_spans.append((match.start(), match.end(), canonical))
 
     return sorted(found.values(), key=lambda item: (item["name"].casefold(), item["requirement_type"]))
