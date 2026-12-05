@@ -94,6 +94,33 @@ def assess_eligibility(profile: dict[str, Any], job: dict[str, Any]) -> dict[str
     return {"status": "unknown", "reason": "Work arrangement is unspecified."}
 
 
+EUROPE_COUNTRY_CODES = {
+    "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR",
+    "DE", "GR", "HU", "IS", "IE", "IT", "LV", "LI", "LT", "LU",
+    "MT", "NL", "NO", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "CH",
+}
+
+
+def market_priority(job: dict[str, Any]) -> dict[str, Any]:
+    """Return a separate market grouping; this never changes eligibility or fit."""
+    country = str(job.get("country_code") or "").upper()
+    arrangement = str(job.get("work_arrangement") or "unspecified").casefold()
+    location = str(job.get("location_text") or "").casefold()
+    if country == "ZA":
+        return {"label": "South Africa local market", "rank": 0}
+    if arrangement == "remote":
+        if country == "US":
+            return {"label": "Remote priority 1 · United States", "rank": 1}
+        if country == "GB":
+            return {"label": "Remote priority 2 · United Kingdom", "rank": 2}
+        if country in EUROPE_COUNTRY_CODES or "europe" in location:
+            return {"label": "Remote priority 3 · Europe", "rank": 3}
+        return {"label": "Remote priority 4 · Other international", "rank": 4}
+    if arrangement in {"onsite", "hybrid"}:
+        return {"label": "International on-site / hybrid", "rank": 5}
+    return {"label": "Geographic priority unknown", "rank": 6}
+
+
 def match_job_to_candidate(profile: dict[str, Any], job: dict[str, Any]) -> dict[str, Any]:
     """Calculate a transparent 0–100 evidence-fit score and separate eligibility."""
     if not isinstance(profile, dict) or not isinstance(job, dict):
@@ -182,6 +209,7 @@ def match_job_to_candidate(profile: dict[str, Any], job: dict[str, Any]) -> dict
         "experience_level": level,
         "experience_level_fit": level_fit,
         "eligibility": assess_eligibility(profile, job),
+        "market_priority": market_priority(job),
         "limitations": [
             "Candidate skills are taken only from the supplied profile.",
             "Missing vacancy skill data is not inferred from description text.",
