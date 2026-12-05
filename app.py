@@ -7,7 +7,7 @@ import os
 from datetime import datetime, timezone
 import streamlit as st
 from candidate_profile.validation import ProfileValidationError, validate_profile
-from dashboard_data import fetch_dashboard_metrics, fetch_jobs, fetch_source_health
+from dashboard_data import fetch_dashboard_metrics, fetch_jobs, fetch_source_health, fetch_market_insights
 from ingestion.database import connect_from_env, PersistenceError
 from matching.engine import match_job_to_candidate
 
@@ -75,6 +75,7 @@ try:
             work_arrangement="" if arrangement == "All" else arrangement,
             country_code="" if country == "All" else country)
         source_health = fetch_source_health(connection)
+        market = fetch_market_insights(connection)
     finally:
         connection.close()
 except (PersistenceError, RuntimeError) as exc:
@@ -90,7 +91,7 @@ m2.metric("South African roles", f"{metrics['south_africa_jobs']:,}")
 m3.metric("Posted in last 7 days", f"{metrics['posted_last_7_days']:,}")
 m4.metric("Connected sources", f"{sum(1 for source in source_health if source['is_active']):,}")
 
-tab_jobs, tab_saved, tab_sources = st.tabs(["Explore vacancies", "Saved & applications", "Source health"])
+tab_jobs, tab_saved, tab_sources, tab_market = st.tabs(["Explore vacancies", "Saved & applications", "Source health", "Market insights"])
 with tab_jobs:
     st.subheader("Relevant opportunities")
     st.caption(f"Showing {len(jobs)} active vacancy records · source links are retained")
@@ -165,3 +166,35 @@ with tab_sources:
             st.caption(f"Last successful sync: {source.get('last_successful_sync_at') or 'Never'}")
             if source.get("last_error"):
                 st.error(source["last_error"])
+
+with tab_market:
+    st.subheader("Data-career market signals")
+    st.caption("Aggregates are calculated from active vacancies currently stored in this database. They reflect source coverage, not the entire labour market.")
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Vacancies by career area**")
+        if market["categories"]:
+            st.bar_chart({row["label"]: row["vacancies"] for row in market["categories"]})
+        else:
+            st.info("No category assignments are available yet.")
+        st.markdown("**Most requested structured skills**")
+        if market["skills"]:
+            st.bar_chart({row["label"]: row["vacancies"] for row in market["skills"]})
+        else:
+            st.info("No structured skill evidence is available yet.")
+    with right:
+        st.markdown("**Vacancies by country**")
+        if market["countries"]:
+            st.bar_chart({row["label"]: row["vacancies"] for row in market["countries"]})
+        else:
+            st.info("No country data is available yet.")
+        st.markdown("**Experience levels**")
+        if market["experience"]:
+            st.bar_chart({row["label"]: row["vacancies"] for row in market["experience"]})
+        else:
+            st.info("No experience-level data is available yet.")
+    st.markdown("**Weekly posting trend**")
+    if market["weekly_postings"]:
+        st.line_chart({row["label"]: row["vacancies"] for row in market["weekly_postings"]})
+    else:
+        st.info("No posting-date history is available yet.")
