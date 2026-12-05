@@ -6,7 +6,9 @@ Convert known technology and data-skill mentions in vacancy descriptions into st
 ## Evidence policy
 - A skill found in the description defaults to requirement type `mentioned`.
 - It is marked `required` only when nearby wording explicitly signals a requirement (for example, "required", "must-have", "essential", or "experience with").
-- It is marked `preferred` only when nearby wording explicitly signals preference (for example, "preferred", "nice to have", "desirable", or "bonus").
+- It is marked `preferred` only when the nearest wording around that skill explicitly signals preference (for example, "preferred", "nice to have", "desirable", or "bonus").
+- When required and preferred signals appear in the same sentence, the nearest signal to each skill is used rather than applying one label to every skill in the sentence.
+- Negated phrases such as "not required" and "not essential" do not mark a skill as required.
 - Explicit structured source fields override weaker description evidence.
 - If a skill occurs more than once, the strongest explicit evidence is retained: required, then preferred, then mentioned.
 - Unknown terms are not invented. The dictionary is versioned so its coverage can be evaluated and expanded.
