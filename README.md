@@ -94,7 +94,7 @@ Once the ingestion service is implemented and deployed, it will:
 - Report failed sources and retry temporary errors.
 - Allow an on-demand refresh where appropriate.
 
-**Important project status:** daily updates are part of the agreed design, but they are not live yet. The repository currently contains the requirements, database foundation and first classification code. Automated ingestion, source connections, scheduling and the user dashboard still need to be built. A scheduled run also cannot guarantee that every job publisher exposes new vacancies every day.
+**Important project status:** daily updates are part of the agreed design, but they are not live yet. Source adapters, canonical validation, classification, duplicate-review logic and a PostgreSQL persistence layer are implemented and unit-tested. Live source polling, a configured PostgreSQL service, scheduled refreshes and the user dashboard still need deployment and verification. A scheduled run also cannot guarantee that every publisher exposes new vacancies every day.
 
 ---
 
@@ -122,8 +122,8 @@ We are developing the platform in stages so that each part can be tested before 
 | **1. Product definition** | Define the audience, career categories, geographic coverage and requirements | <badge color="success">Completed</badge> |
 | **2. Project foundation** | Set up GitHub structure, documentation and initial PostgreSQL schema | <badge color="success">Completed</badge> |
 | **3. Classification foundation** | Build the first explainable multi-category classifier and unit tests | <badge color="success">Initial version committed</badge> |
-| **4. Job ingestion** | Connect permitted sources and collect real vacancy records | <badge color="warning">Next</badge> |
-| **5. Data engineering pipeline** | Clean, validate, deduplicate and store vacancies | Planned |
+| **4. Job ingestion** | Build source adapters and canonical batch processing | <badge color="success">Initial adapters implemented; live source access pending</badge> |
+| **5. Data engineering pipeline** | Validate, classify, detect duplicates and persist vacancies | <badge color="success">Initial implementation and tests complete; live database verification pending</badge> |
 | **6. Daily automation** | Schedule refreshes, retries, monitoring and vacancy lifecycle updates | Planned |
 | **7. Candidate matching** | Compare vacancies with skills, experience and preferences | Planned |
 | **8. Dashboard and insights** | Build job discovery, application tracking and market analytics | Planned |
@@ -156,7 +156,7 @@ The repository currently includes:
 - An initial candidate-profile structure validator, fictional sample profile and tests for evidence references, categories, dates and preferences.
 - A GitHub Actions workflow configured to run the Python tests.
 
-The live job connectors, daily scheduler, PostgreSQL integration, matching engine and dashboard are **not yet implemented**. We will update this README as each milestone is delivered and verified.
+The Jooble and development-only Jobicy adapters, canonical normalisation, batch classification, duplicate review, PostgreSQL persistence code and ingestion orchestration are implemented. PostgreSQL persistence has automated DB-API unit tests, but has **not yet been verified against a live PostgreSQL server**. Jooble live access still requires a user-created API key and a final terms/reuse check. Jobicy remains disabled for public aggregation pending permission review. Daily scheduling, the matching engine and dashboard are not yet implemented.
 
 ## Project principles
 
@@ -171,6 +171,7 @@ The live job connectors, daily scheduler, PostgreSQL integration, matching engin
 
 - [Formal product requirements](docs/requirements.md)
 - [Database schema](database/schema.sql)
+- [Database persistence setup](docs/database-persistence.md)
 - [Job classification rules](docs/classification-rules.md)
 - [Candidate profile and master CV design](docs/candidate-profile-and-master-cv.md)
 - [Fictional candidate profile example](examples/sample_candidate_profile.json)
