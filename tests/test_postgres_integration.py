@@ -11,7 +11,7 @@ except ImportError:
 
 from ingestion.database import persist_processed_batch
 from ingestion.runner import run_jooble_sync
-from dashboard_data import fetch_dashboard_metrics, fetch_jobs, fetch_source_health
+from dashboard_data import fetch_dashboard_metrics, fetch_jobs, fetch_source_health, fetch_market_insights
 
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
@@ -299,6 +299,21 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
 
         sources = fetch_source_health(self.connection)
         self.assertEqual([item["name"] for item in sources], ["Jooble"])
+
+
+    def test_market_insights_aggregate_real_postgres_records(self):
+        persist_processed_batch(self.connection, {"accepted": [job()]})
+        with self.connection.cursor() as cursor:
+            cursor.execute("INSERT INTO skills (name, normalized_name) VALUES ('SQL', 'sql') RETURNING id")
+            skill_id = cursor.fetchone()[0]
+            cursor.execute("INSERT INTO job_skills (job_id, skill_id, requirement_type, extraction_method, extraction_version) SELECT id, %s, 'required', 'test', '1' FROM jobs", (skill_id,))
+        self.connection.commit()
+        insights = fetch_market_insights(self.connection)
+        self.assertEqual(insights["categories"][0]["label"], "analytics")
+        self.assertEqual(insights["countries"][0]["label"], "ZA")
+        self.assertEqual(insights["skills"][0]["label"], "SQL")
+        self.assertEqual(insights["experience"][0]["label"], "junior")
+        self.assertTrue(insights["weekly_postings"])
 
 
 if __name__ == "__main__":
