@@ -6,6 +6,26 @@ from ingestion.jobicy import fetch_jobs, normalise_job
 
 
 class JobicyNormalisationTests(unittest.TestCase):
+    def test_country_specific_jobicy_geo_is_not_mislabelled_as_region(self):
+        result = normalise_job({
+            "id": 3, "jobTitle": "Data Analyst", "companyName": "Example",
+            "jobDescription": "Analyse datasets.", "jobGeo": "Canada",
+            "url": "https://example.com/3",
+        })
+        self.assertEqual(result["work_arrangement"], "remote")
+        self.assertEqual(result["remote_scope"], "country")
+        self.assertEqual(result["eligible_country_codes"], ["CA"])
+
+    def test_unknown_jobicy_geo_remains_unspecified(self):
+        result = normalise_job({
+            "id": 4, "jobTitle": "Data Analyst", "companyName": "Example",
+            "jobDescription": "Analyse datasets.", "jobGeo": "Remote - flexible",
+            "url": "https://example.com/4",
+        })
+        self.assertEqual(result["work_arrangement"], "remote")
+        self.assertEqual(result["remote_scope"], "unspecified")
+        self.assertEqual(result["eligible_country_codes"], [])
+
     def test_worldwide_remote_role_is_marked_worldwide(self):
         job = {
             "id": 123, "jobTitle": "Data Analyst", "companyName": "Example",
@@ -25,8 +45,8 @@ class JobicyNormalisationTests(unittest.TestCase):
             "url": "https://jobicy.com/jobs/usa-role",
         }
         result = normalise_job(job)
-        self.assertEqual(result["remote_scope"], "region")
-        self.assertEqual(result["eligible_country_codes"], [])
+        self.assertEqual(result["remote_scope"], "country")
+        self.assertEqual(result["eligible_country_codes"], ["US"])
 
     def test_missing_required_fields_are_rejected(self):
         with self.assertRaises(ValueError):

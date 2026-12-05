@@ -102,14 +102,31 @@ def normalise_job(job: dict[str, Any], retrieved_at: datetime | None = None) -> 
 
     # Jobicy is a remote-only source. jobGeo is an eligibility/location label,
     # not necessarily the employer's headquarters or a physical work location.
-    geo_lower = location.casefold()
-    if geo_lower in {"anywhere", "worldwide", "global"}:
+    geo_lower = location.casefold().strip()
+    country_aliases = {
+        "united states": "US", "usa": "US", "us": "US",
+        "united kingdom": "GB", "uk": "GB", "great britain": "GB",
+        "canada": "CA", "australia": "AU", "new zealand": "NZ",
+        "south africa": "ZA", "germany": "DE", "france": "FR",
+        "ireland": "IE", "netherlands": "NL", "spain": "ES",
+        "portugal": "PT", "poland": "PL", "india": "IN",
+        "singapore": "SG", "switzerland": "CH",
+    }
+    region_labels = {
+        "europe", "emea", "apac", "asia pacific", "north america",
+        "latin america", "latam", "africa", "middle east",
+    }
+    if geo_lower in {"anywhere", "worldwide", "global", "world"}:
         work_arrangement, remote_scope = "remote", "worldwide"
         eligible_countries: list[str] = []
-    elif location:
+    elif geo_lower in country_aliases:
+        work_arrangement, remote_scope = "remote", "country"
+        eligible_countries = [country_aliases[geo_lower]]
+    elif geo_lower in region_labels:
         work_arrangement, remote_scope = "remote", "region"
         eligible_countries = []
     else:
+        # Do not guess whether unfamiliar free text names a country or region.
         work_arrangement, remote_scope = "remote", "unspecified"
         eligible_countries = []
 
