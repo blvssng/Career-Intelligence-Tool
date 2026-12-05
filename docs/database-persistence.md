@@ -1,0 +1,48 @@
+# PostgreSQL persistence setup
+
+## Current implementation
+
+The ingestion service now connects the pure processing stage to PostgreSQL:
+
+1. `process_job_records` validates and classifies source-adapter records.
+2. `persist_processed_batch` writes raw source payloads, canonical jobs, source links and category assignments in one transaction.
+3. `ingest_records` joins those stages and returns processing and persistence counters.
+
+The persistence layer uses Python DB-API 2.0. The PostgreSQL driver is optional so the core test suite can run without a database server.
+
+## Local setup
+
+1. Create a PostgreSQL database using a local or free hosted PostgreSQL service.
+2. Apply `database/schema.sql` to a new database.
+3. For a database created with the earlier unique fingerprint index, apply `database/migrations/001_allow_fingerprint_review.sql`.
+4. Install the optional driver:
+
+   ```bash
+   pip install -r requirements-db.txt
+   ```
+
+5. Set the connection string in your local environment. Do not commit it:
+
+   ```bash
+   export DATABASE_URL='postgresql://USER:PASSWORD@HOST:5432/DATABASE'
+   ```
+
+6. Use `ingestion.database.connect_from_env()` to create a connection, then pass it with source-adapter records to `ingestion.service.ingest_records(connection, records)`.
+
+Use GitHub Actions or hosting-provider secrets for deployed environments. Never place database credentials in source files, sample data, logs or commits.
+
+## Idempotency and duplicate handling
+
+- Raw source records are upserted by `(source_id, external_id)`.
+- Reprocessing a raw record updates its linked canonical job instead of inserting another one.
+- A content fingerprint is a similarity hint, not a unique key.
+- Cross-source fingerprint matches remain separate records for human review. They are not automatically merged.
+- Category assignments are upserted by job, category and classifier version.
+- A batch commits as one transaction; an unexpected database error rolls back the batch.
+- A record without a description is retained in `raw_job_records` with `processing_status='rejected'` and an explanatory error.
+
+## Verification boundaries
+
+Automated tests use a fake DB-API connection. They verify SQL operation flow, idempotent update paths, category persistence calls, rejected-record handling, commit and rollback behaviour. They do **not** prove that a live PostgreSQL server accepts the schema or queries.
+
+Before enabling production writes, run a smoke test against a disposable PostgreSQL database, apply the schema/migration, ingest a fictional sample batch twice, and verify that the second run updates the same job rather than creating another one. Do not use real candidate personal data in public test fixtures.
