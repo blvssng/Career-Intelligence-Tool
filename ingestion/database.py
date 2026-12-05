@@ -173,6 +173,27 @@ def persist_processed_batch(connection, batch: dict[str, Any]) -> dict[str, int]
                     assignment["classifier_version"], assignment["review_status"],
                 ))
 
+            if "job_skills" in job:
+                cursor.execute("DELETE FROM job_skills WHERE job_id=%s", (job_id,))
+                for skill in job.get("job_skills", []):
+                    skill_id = _one(cursor, """
+                        INSERT INTO skills (name, normalized_name)
+                        VALUES (%s, %s)
+                        ON CONFLICT (normalized_name) DO UPDATE SET name=EXCLUDED.name
+                        RETURNING id
+                    """, (skill["name"], skill["normalized_name"]))
+                    cursor.execute("""
+                        INSERT INTO job_skills
+                            (job_id, skill_id, requirement_type, evidence,
+                             extraction_method, extraction_version)
+                        VALUES (%s, %s, %s, %s, %s, %s)
+                        ON CONFLICT (job_id, skill_id, requirement_type, extraction_version)
+                        DO UPDATE SET evidence=EXCLUDED.evidence,
+                            extraction_method=EXCLUDED.extraction_method
+                    """, (job_id, skill_id, skill["requirement_type"],
+                          skill.get("evidence"), skill["extraction_method"],
+                          skill["extraction_version"]))
+
             cursor.execute("""
                 UPDATE raw_job_records SET processing_status='processed',
                 processing_error=NULL WHERE id=%s
