@@ -316,5 +316,26 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
         self.assertTrue(insights["weekly_postings"])
 
 
+    def test_persists_and_replaces_job_skill_evidence_on_source_update(self):
+        first = job(job_skills=[{
+            "name": "Python", "normalized_name": "python",
+            "requirement_type": "required", "evidence": "Python is required.",
+            "extraction_method": "test", "extraction_version": "1.0",
+        }])
+        persist_processed_batch(self.connection, {"accepted": [first]})
+        self.assertEqual(self._count("job_skills"), 1)
+
+        second = job(job_skills=[{
+            "name": "SQL", "normalized_name": "sql",
+            "requirement_type": "preferred", "evidence": "SQL is preferred.",
+            "extraction_method": "test", "extraction_version": "1.0",
+        }])
+        persist_processed_batch(self.connection, {"accepted": [second]})
+        self.assertEqual(self._count("job_skills"), 1)
+        stored = fetch_jobs(self.connection)
+        self.assertEqual(stored[0]["job_skills"][0]["name"], "SQL")
+        self.assertEqual(stored[0]["job_skills"][0]["requirement_type"], "preferred")
+
+
 if __name__ == "__main__":
     unittest.main()
