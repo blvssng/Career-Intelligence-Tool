@@ -32,7 +32,7 @@ We will distinguish genuinely global remote roles from country- or region-restri
 
 ## Phase 2: Job source strategy
 
-The initial South African source candidate is Jooble's country-specific API, subject to obtaining a free API key and confirming its reuse/display terms. A Jooble adapter exists, but live access has not been verified. Jobicy has a development-only prototype and must remain disabled for public aggregation until written permission or a clear terms review confirms the intended use is allowed. We Work Remotely is a later RSS candidate, pending its terms and attribution review. We will enable sources one at a time and preserve links to original vacancies.
+The initial South African source candidate is Jooble's country-specific API, subject to obtaining a free API key and confirming its reuse/display terms. A Jooble adapter exists, but live access has not been verified. Jobicy has a development-only prototype and must remain disabled for public aggregation until written permission or a clear terms review confirms the intended use is allowed. We Work Remotely publishes a public RSS feed with attribution guidance, but broader terms restrict use of its data in job-search services; keep it disabled until written clarification confirms this project is permitted. We will enable sources one at a time and preserve links to original vacancies.
 
 See [Job Source Strategy](docs/source-strategy.md) for the source evaluation, access conditions, geographic rules and integration decisions. Provider terms and free-tier limits will be rechecked before deployment.
 
