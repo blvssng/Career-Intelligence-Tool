@@ -88,6 +88,11 @@ class MatchingEngineTests(unittest.TestCase):
         result = match_job_to_candidate(self.profile, job)
         self.assertEqual(result["components"]["skills"], 100.0)
 
+    def test_required_skills_are_fully_weighted_when_no_preferred_skills_exist(self):
+        job = {"required_skills": ["SQL"], "work_arrangement": "remote"}
+        result = match_job_to_candidate(self.profile, job)
+        self.assertEqual(result["components"]["skills"], 100.0)
+
     def test_empty_candidate_skills_do_not_match(self):
         profile = copy.deepcopy(self.profile)
         profile["skills"] = []
