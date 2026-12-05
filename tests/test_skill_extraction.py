@@ -26,6 +26,12 @@ class SkillExtractionTests(unittest.TestCase):
         self.assertEqual(by_name["SQL"], "required")
         self.assertEqual(by_name["Power BI"], "preferred")
 
+    def test_negated_requirement_is_not_marked_required(self):
+        result = extract_job_skills("Python is not required, but SQL is required.")
+        by_name = {item["name"]: item["requirement_type"] for item in result}
+        self.assertEqual(by_name["Python"], "mentioned")
+        self.assertEqual(by_name["SQL"], "required")
+
     def test_structured_source_fields_override_description_mentions(self):
         result = extract_job_skills(
             "Python and SQL are used in the team.",
