@@ -125,6 +125,28 @@ class DatabasePersistenceTests(unittest.TestCase):
         self.assertTrue(any("processing_status='rejected'" in item for item in sql))
         self.assertEqual(conn.commits, 1)
 
+    def test_persists_cross_source_review_case_without_merging_jobs(self):
+        conn = FakeConnection()
+        batch = {
+            "accepted": [
+                valid_job(source_name="Jooble", source_external_id="j-1"),
+                valid_job(source_name="OtherFeed", source_external_id="o-1"),
+            ],
+            "cross_source_review": [{
+                "content_fingerprint": "fingerprint-1",
+                "reason": "Matching company, title and location; review required.",
+                "records": [
+                    {"source_name": "Jooble", "source_external_id": "j-1", "source_url": "https://jooble.example/j-1"},
+                    {"source_name": "OtherFeed", "source_external_id": "o-1", "source_url": "https://other.example/o-1"},
+                ],
+            }],
+        }
+        result = persist_processed_batch(conn, batch)
+        sql = [item[0] for item in conn.calls]
+        self.assertEqual(result["review_cases_upserted"], 1)
+        self.assertTrue(any("INSERT INTO job_duplicate_review_cases" in item for item in sql))
+        self.assertEqual(result["jobs_inserted"], 2)
+
     def test_database_error_rolls_back_entire_batch(self):
         conn = FakeConnection(fail_on="INSERT INTO jobs")
         with self.assertRaisesRegex(PersistenceError, "Batch persistence failed"):
