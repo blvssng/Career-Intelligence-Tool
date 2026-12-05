@@ -32,7 +32,7 @@ The dashboard does not run schema migrations automatically. Apply the schema and
 
 ## Privacy and limitations
 
-- Candidate profiles uploaded through the interface are held in Streamlit's current session; they are not inserted into PostgreSQL by this initial dashboard.
+- Candidate profiles uploaded through the interface are processed in Streamlit's server-side session; they are not inserted into PostgreSQL by this initial dashboard. The file is still transmitted to the hosting server. Do not upload sensitive CVs to a public hosted deployment; use a sanitised profile or run locally.
 - Saved jobs and application statuses are session-only. Export the CSV before ending the session.
 - The dashboard queries persisted vacancy records; it does not manufacture listings or silently substitute fictional sample jobs.
 - Vacancy records are read-only in this version. Source links remain visible so the user can continue at the original publisher.
