@@ -76,7 +76,7 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
         with self.connection.cursor() as cursor:
             cursor.execute("""
                 TRUNCATE job_duplicate_review_cases, job_source_records, job_category_assignments,
-                    raw_job_records, jobs, companies, job_sources
+                    job_skills, raw_job_records, jobs, companies, job_sources, skills
                 RESTART IDENTITY CASCADE
             """)
         self.connection.commit()
