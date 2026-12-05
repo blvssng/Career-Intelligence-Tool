@@ -77,7 +77,7 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(found, set())
 
     def test_explicit_required_skills_are_counted(self):
-        result = classify_job("Analyst", "Works with business data.", ["Power BI", "DAX"])
+        result = classify_job("Analyst", "Develop dashboards for business users.", ["Power BI", "DAX"])
         bi = next(item for item in result if item.category == "bi")
         self.assertEqual(set(bi.evidence["skills"]), {"power bi", "dax"})
 
