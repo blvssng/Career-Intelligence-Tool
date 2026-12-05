@@ -126,7 +126,7 @@ We are developing the platform in stages so that each part can be tested before 
 | **5. Data engineering pipeline** | Validate, classify, detect duplicates and persist vacancies | <badge color="success">Implemented and tested against PostgreSQL 16 in CI</badge> |
 | **6. Daily automation** | Schedule refreshes and monitor source health | <badge color="warning">Opt-in workflow prepared; secrets and source approval pending</badge> |
 | **7. Candidate matching** | Compare vacancies with skills, experience and preferences | <badge color="success">Deterministic baseline implemented and tested</badge> |
-| **8. Dashboard and insights** | Build job discovery, session-based saved jobs, CSV tracker export and source health | <badge color="success">Initial Streamlit dashboard committed; market analytics next</badge> |
+| **8. Dashboard and insights** | Build job discovery, session-based saved jobs, CSV tracker export, source health and vacancy market insights | <badge color="success">Initial Streamlit dashboard committed; market analytics next</badge> |
 | **9. Cloud deployment** | Deploy the platform and verify scheduled operation | Planned |
 
 ---
