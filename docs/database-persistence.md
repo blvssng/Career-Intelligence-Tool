@@ -2,11 +2,13 @@
 
 ## Current implementation
 
-The ingestion service now connects the pure processing stage to PostgreSQL:
+The ingestion service now connects source collection, pure processing and PostgreSQL persistence:
 
 1. `process_job_records` validates and classifies source-adapter records.
 2. `persist_processed_batch` writes raw source payloads, canonical jobs, source links and category assignments in one transaction.
-3. `ingest_records` joins those stages and returns processing and persistence counters.
+3. `ingest_records` joins processing and persistence for supplied records.
+4. `run_jooble_sync` fetches one Jooble results page, normalises each listing, persists accepted records and records a `pipeline_runs` history entry.
+5. The runner updates `job_sources.last_checked_at`, `last_successful_sync_at` and `last_error` so source health is visible.
 
 The persistence layer uses Python DB-API 2.0. The PostgreSQL driver is optional so the core test suite can run without a database server.
 
@@ -14,7 +16,7 @@ The persistence layer uses Python DB-API 2.0. The PostgreSQL driver is optional 
 
 1. Create a PostgreSQL database using a local or free hosted PostgreSQL service.
 2. Apply `database/schema.sql` to a new database.
-3. For a database created with the earlier unique fingerprint index, apply `database/migrations/001_allow_fingerprint_review.sql`.
+3. Apply the migrations in order when upgrading an existing database: `001_allow_fingerprint_review.sql`, then `002_source_sync_tracking.sql`.
 4. Install the optional driver:
 
    ```bash
@@ -27,7 +29,7 @@ The persistence layer uses Python DB-API 2.0. The PostgreSQL driver is optional 
    export DATABASE_URL='postgresql://USER:PASSWORD@HOST:5432/DATABASE'
    ```
 
-6. Use `ingestion.database.connect_from_env()` to create a connection, then pass it with source-adapter records to `ingestion.service.ingest_records(connection, records)`.
+6. Use `ingestion.database.connect_from_env()` to create a connection, then pass it with source-adapter records to `ingestion.service.ingest_records(connection, records)`. For a configured South African Jooble API key, the source runner is available as `python -m ingestion.runner`.
 
 Use GitHub Actions or hosting-provider secrets for deployed environments. Never place database credentials in source files, sample data, logs or commits.
 
