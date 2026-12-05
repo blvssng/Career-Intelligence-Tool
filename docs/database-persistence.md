@@ -43,6 +43,6 @@ Use GitHub Actions or hosting-provider secrets for deployed environments. Never 
 
 ## Verification boundaries
 
-Automated tests use a fake DB-API connection. They verify SQL operation flow, idempotent update paths, category persistence calls, rejected-record handling, commit and rollback behaviour. They do **not** prove that a live PostgreSQL server accepts the schema or queries.
+Unit tests use a fake DB-API connection to verify transaction flow and error handling. GitHub Actions also starts a disposable PostgreSQL 16 service, applies the actual schema and runs integration tests for inserts, source-ID idempotency, separate cross-source fingerprint matches and transaction rollback. This verifies the current schema and persistence queries against a real PostgreSQL server in CI.
 
-Before enabling production writes, run a smoke test against a disposable PostgreSQL database, apply the schema/migration, ingest a fictional sample batch twice, and verify that the second run updates the same job rather than creating another one. Do not use real candidate personal data in public test fixtures.
+Before enabling production writes, repeat the smoke test against the chosen hosted PostgreSQL service and apply the migration if the database predates the revised schema. Do not use real candidate personal data in public test fixtures.
