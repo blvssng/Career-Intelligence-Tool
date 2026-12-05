@@ -11,6 +11,7 @@ except ImportError:
 
 from ingestion.database import persist_processed_batch
 from ingestion.runner import run_jooble_sync
+from dashboard_data import fetch_dashboard_metrics, fetch_jobs, fetch_source_health, fetch_market_insights
 
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
@@ -75,7 +76,7 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
         with self.connection.cursor() as cursor:
             cursor.execute("""
                 TRUNCATE job_duplicate_review_cases, job_source_records, job_category_assignments,
-                    raw_job_records, jobs, companies, job_sources
+                    job_skills, raw_job_records, jobs, companies, job_sources, skills
                 RESTART IDENTITY CASCADE
             """)
         self.connection.commit()
@@ -281,6 +282,71 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
             self.assertIn("timeout", error)
             cursor.execute("SELECT last_error FROM job_sources WHERE name='Jooble'")
             self.assertIn("timeout", cursor.fetchone()[0])
+
+
+    def test_dashboard_queries_read_persisted_jobs_and_source_health(self):
+        persist_processed_batch(self.connection, {"accepted": [job()]})
+        jobs = fetch_jobs(self.connection, category="analytics", country_code="ZA")
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]["title"], "Data Analyst")
+        self.assertEqual(jobs[0]["country_code"], "ZA")
+        self.assertEqual(jobs[0]["category_assignments"][0]["category"], "analytics")
+        self.assertEqual(jobs[0]["sources"][0]["name"], "Jooble")
+
+        metrics = fetch_dashboard_metrics(self.connection)
+        self.assertEqual(metrics["active_jobs"], 1)
+        self.assertEqual(metrics["south_africa_jobs"], 1)
+
+        sources = fetch_source_health(self.connection)
+        self.assertEqual([item["name"] for item in sources], ["Jooble"])
+
+
+    def test_market_insights_aggregate_real_postgres_records(self):
+        persist_processed_batch(self.connection, {"accepted": [job()]})
+        with self.connection.cursor() as cursor:
+            cursor.execute("INSERT INTO skills (name, normalized_name) VALUES ('SQL', 'sql') RETURNING id")
+            skill_id = cursor.fetchone()[0]
+            cursor.execute("INSERT INTO job_skills (job_id, skill_id, requirement_type, extraction_method, extraction_version) SELECT id, %s, 'required', 'test', '1' FROM jobs", (skill_id,))
+        self.connection.commit()
+        insights = fetch_market_insights(self.connection)
+        self.assertEqual(insights["categories"][0]["label"], "analytics")
+        self.assertEqual(insights["countries"][0]["label"], "ZA")
+        self.assertEqual(insights["skills"][0]["label"], "SQL")
+        self.assertEqual(insights["experience"][0]["label"], "junior")
+        self.assertTrue(insights["weekly_postings"])
+
+
+    def test_persists_and_replaces_job_skill_evidence_on_source_update(self):
+        first = job(job_skills=[{
+            "name": "Python", "normalized_name": "python",
+            "requirement_type": "required", "evidence": "Python is required.",
+            "extraction_method": "test", "extraction_version": "1.0",
+        }])
+        persist_processed_batch(self.connection, {"accepted": [first]})
+        self.assertEqual(self._count("job_skills"), 1)
+
+        second = job(job_skills=[{
+            "name": "SQL", "normalized_name": "sql",
+            "requirement_type": "preferred", "evidence": "SQL is preferred.",
+            "extraction_method": "test", "extraction_version": "1.0",
+        }])
+        persist_processed_batch(self.connection, {"accepted": [second]})
+        self.assertEqual(self._count("job_skills"), 1)
+        stored = fetch_jobs(self.connection)
+        self.assertEqual(stored[0]["job_skills"][0]["name"], "SQL")
+        self.assertEqual(stored[0]["job_skills"][0]["requirement_type"], "preferred")
+
+
+    def test_dashboard_shows_mentioned_skills_without_using_them_as_requirements(self):
+        persist_processed_batch(self.connection, {"accepted": [job(job_skills=[
+            {"name": "Python", "normalized_name": "python", "requirement_type": "mentioned",
+             "evidence": "Python is used.", "extraction_method": "test", "extraction_version": "1.0"},
+            {"name": "SQL", "normalized_name": "sql", "requirement_type": "required",
+             "evidence": "SQL is required.", "extraction_method": "test", "extraction_version": "1.0"},
+        ])]})
+        vacancy = fetch_jobs(self.connection)[0]
+        skill_types = {item["name"]: item["requirement_type"] for item in vacancy["job_skills"]}
+        self.assertEqual(skill_types, {"Python": "mentioned", "SQL": "required"})
 
 
 if __name__ == "__main__":

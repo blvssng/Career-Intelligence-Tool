@@ -15,9 +15,9 @@ class PersistenceError(RuntimeError):
     """Raised when a batch cannot be safely persisted."""
 
 
-def connect_from_env():
-    """Create a psycopg connection using DATABASE_URL."""
-    database_url = os.environ.get("DATABASE_URL", "").strip()
+def connect_from_env(database_url: str | None = None):
+    """Create a psycopg connection from an explicit URL or DATABASE_URL."""
+    database_url = (database_url or os.environ.get("DATABASE_URL", "")).strip()
     if not database_url:
         raise PersistenceError("DATABASE_URL is not configured")
     try:
@@ -172,6 +172,27 @@ def persist_processed_batch(connection, batch: dict[str, Any]) -> dict[str, int]
                     json.dumps(assignment["evidence"]), assignment["classifier_name"],
                     assignment["classifier_version"], assignment["review_status"],
                 ))
+
+            if "job_skills" in job:
+                cursor.execute("DELETE FROM job_skills WHERE job_id=%s", (job_id,))
+                for skill in job.get("job_skills", []):
+                    skill_id = _one(cursor, """
+                        INSERT INTO skills (name, normalized_name)
+                        VALUES (%s, %s)
+                        ON CONFLICT (normalized_name) DO UPDATE SET name=EXCLUDED.name
+                        RETURNING id
+                    """, (skill["name"], skill["normalized_name"]))
+                    cursor.execute("""
+                        INSERT INTO job_skills
+                            (job_id, skill_id, requirement_type, evidence,
+                             extraction_method, extraction_version)
+                        VALUES (%s, %s, %s, %s, %s, %s)
+                        ON CONFLICT (job_id, skill_id, requirement_type, extraction_version)
+                        DO UPDATE SET evidence=EXCLUDED.evidence,
+                            extraction_method=EXCLUDED.extraction_method
+                    """, (job_id, skill_id, skill["requirement_type"],
+                          skill.get("evidence"), skill["extraction_method"],
+                          skill["extraction_version"]))
 
             cursor.execute("""
                 UPDATE raw_job_records SET processing_status='processed',

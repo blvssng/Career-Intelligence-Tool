@@ -32,7 +32,7 @@ We will distinguish genuinely global remote roles from country- or region-restri
 
 ## Phase 2: Job source strategy
 
-The initial South African source candidate is Jooble's country-specific API, subject to obtaining a free API key and confirming its reuse/display terms. A Jooble adapter exists, but live access has not been verified. Jobicy has a development-only prototype and must remain disabled for public aggregation until written permission or a clear terms review confirms the intended use is allowed. We Work Remotely is a later RSS candidate, pending its terms and attribution review. We will enable sources one at a time and preserve links to original vacancies.
+The initial South African source candidate is Jooble's country-specific API, subject to obtaining a free API key and confirming its reuse/display terms. A Jooble adapter exists, but live access has not been verified. Jobicy has a development-only prototype and must remain disabled for public aggregation until written permission or a clear terms review confirms the intended use is allowed. We Work Remotely publishes a public RSS feed with attribution guidance, but broader terms restrict use of its data in job-search services; keep it disabled until written clarification confirms this project is permitted. We will enable sources one at a time and preserve links to original vacancies.
 
 See [Job Source Strategy](docs/source-strategy.md) for the source evaluation, access conditions, geographic rules and integration decisions. Provider terms and free-tier limits will be rechecked before deployment.
 
@@ -94,7 +94,7 @@ Once the ingestion service is implemented and deployed, it will:
 - Report failed sources and retry temporary errors.
 - Allow an on-demand refresh where appropriate.
 
-**Important project status:** daily updates are part of the agreed design, but they are not live yet. Source adapters, canonical validation, classification, duplicate-review logic and a PostgreSQL persistence layer are implemented and unit-tested. Live source polling, a configured PostgreSQL service, scheduled refreshes and the user dashboard still need deployment and verification. A scheduled run also cannot guarantee that every publisher exposes new vacancies every day.
+**Important project status:** daily updates are part of the agreed design, but they are not live yet. Source adapters, canonical validation, classification, duplicate-review logic and a PostgreSQL persistence layer are implemented and unit-tested. Live source polling, a configured PostgreSQL service and scheduled refreshes still need activation and verification. The first Streamlit dashboard is implemented and tested against PostgreSQL in CI, but still needs a configured database and hosting deployment. A scheduled run also cannot guarantee that every publisher exposes new vacancies every day.
 
 ---
 
@@ -125,8 +125,8 @@ We are developing the platform in stages so that each part can be tested before 
 | **4. Job ingestion** | Build source adapters, sync runner and source monitoring | <badge color="success">Jooble runner implemented; live API key pending</badge> |
 | **5. Data engineering pipeline** | Validate, classify, detect duplicates and persist vacancies | <badge color="success">Implemented and tested against PostgreSQL 16 in CI</badge> |
 | **6. Daily automation** | Schedule refreshes and monitor source health | <badge color="warning">Opt-in workflow prepared; secrets and source approval pending</badge> |
-| **7. Candidate matching** | Compare vacancies with skills, experience and preferences | Planned |
-| **8. Dashboard and insights** | Build job discovery, application tracking and market analytics | Planned |
+| **7. Candidate matching** | Compare vacancies with skills, experience and preferences | <badge color="success">Deterministic baseline implemented and tested</badge> |
+| **8. Dashboard and insights** | Build job discovery, session-based saved jobs, CSV tracker export, source health and vacancy market insights | <badge color="success">Initial dashboard and core market insights implemented; broader analytics pending</badge> |
 | **9. Cloud deployment** | Deploy the platform and verify scheduled operation | Planned |
 
 ---
@@ -137,13 +137,20 @@ We are developing the platform in stages so that each part can be tested before 
 Career-Intelligence-Tool/
 ├── .github/workflows/       # Tests and opt-in daily ingestion
 ├── candidate_profile/       # Candidate profile validation
-├── classification/          # Explainable job-category rules
+├── classification/          # Explainable category rules and skill extraction
 ├── database/schema.sql      # PostgreSQL schema
 ├── database/migrations/     # Versioned schema migrations
 ├── docs/                    # Product, source and technical documentation
 ├── examples/                # Fictional candidate profile
 ├── ingestion/               # Adapters, processing, persistence and sync runner
-├── tests/                   # Unit tests for current modules
+├── matching/                # Explainable candidate-to-vacancy matching
+├── app.py                   # Streamlit job discovery dashboard
+├── dashboard_data.py        # Parameterised PostgreSQL dashboard queries
+├── scripts/                 # Deployment and smoke-test scripts
+├── requirements.txt         # Streamlit Community Cloud dependency entrypoint
+├── requirements-app.txt     # Optional dashboard dependencies
+├── requirements-db.txt      # Optional PostgreSQL dependency
+├── tests/                   # Unit and PostgreSQL integration tests
 └── README.md
 ```
 
@@ -156,8 +163,10 @@ The repository currently includes:
 - A first deterministic classifier with unit tests.
 - An initial candidate-profile structure validator, fictional sample profile and tests for evidence references, categories, dates and preferences.
 - A GitHub Actions workflow configured to run the Python tests.
+- A Streamlit dashboard for vacancy discovery, filters, candidate-profile upload, match explanations, source health, market insights and session-only saved-job tracking with CSV export. Install it with `pip install -r requirements-app.txt` and run `streamlit run app.py` after configuring PostgreSQL.
+- A versioned skill-extraction baseline that distinguishes required, preferred and merely mentioned skills. Mentioned skills are not used as match requirements; see [skill extraction documentation](docs/skill-extraction.md).
 
-The Jooble and development-only Jobicy adapters, canonical normalisation, batch classification, duplicate review, PostgreSQL persistence code and Jooble sync runner are implemented. The runner records successful, partial and failed syncs, and does not deactivate existing jobs when a source request fails. PostgreSQL persistence now has automated integration tests against a real PostgreSQL 16 service in GitHub Actions, in addition to DB-API unit tests. Jooble live access still requires a user-created API key and a final terms/reuse check. Jobicy remains disabled for public aggregation pending permission review. Daily scheduling, the matching engine and dashboard are not yet implemented.
+The Jooble and development-only Jobicy adapters, canonical normalisation, batch classification, duplicate review, PostgreSQL persistence code and Jooble sync runner are implemented. A first deterministic candidate-matching engine now compares explicit candidate skills, category targets and experience preferences with vacancy evidence, while assessing geographic eligibility separately; see [Phase 4 matching design](docs/phase-4-matching.md). The runner records successful, partial and failed syncs, and does not deactivate existing jobs when a source request fails. PostgreSQL persistence now has automated integration tests against a real PostgreSQL 16 service in GitHub Actions, in addition to DB-API unit tests. Jooble live access still requires a user-created API key and a final terms/reuse check. Jobicy remains disabled for public aggregation pending permission review. Daily live collection and hosted deployment are not yet active. The first dashboard is implemented but requires a configured database and hosting deployment. A $0 prototype deployment path using Streamlit Community Cloud and Neon Free is documented in [the deployment guide](docs/free-deployment.md), including US-hosting and candidate-data privacy caveats. Candidate matching has a deterministic baseline. The pipeline now extracts and persists structured skill evidence using conservative requirement wording; unknown terms are not invented. It also infers only unambiguous experience levels and preserves conflicts as unspecified.
 
 ## Project principles
 
@@ -176,6 +185,11 @@ The Jooble and development-only Jobicy adapters, canonical normalisation, batch 
 - [Daily ingestion automation](docs/daily-ingestion.md)
 - [Job classification rules](docs/classification-rules.md)
 - [Candidate profile and master CV design](docs/candidate-profile-and-master-cv.md)
+- [Phase 4 matching design and limitations](docs/phase-4-matching.md)
+- [Dashboard setup and privacy boundaries](docs/dashboard.md)
+- [Conservative job-skill extraction](docs/skill-extraction.md)
+- [Experience-level inference](docs/experience-classification.md)
+- [Free deployment guide and privacy checklist](docs/free-deployment.md)
 - [Fictional candidate profile example](examples/sample_candidate_profile.json)
 - Candidate profile structure validator: `candidate_profile/validation.py`
 
