@@ -20,6 +20,12 @@ class SkillExtractionTests(unittest.TestCase):
         self.assertEqual(by_name["Power BI"], "preferred")
         self.assertEqual(by_name["Python"], "mentioned")
 
+    def test_mixed_requirement_labels_in_one_sentence_stay_skill_specific(self):
+        result = extract_job_skills("SQL is required, while Power BI is preferred.")
+        by_name = {item["name"]: item["requirement_type"] for item in result}
+        self.assertEqual(by_name["SQL"], "required")
+        self.assertEqual(by_name["Power BI"], "preferred")
+
     def test_structured_source_fields_override_description_mentions(self):
         result = extract_job_skills(
             "Python and SQL are used in the team.",
