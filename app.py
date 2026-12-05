@@ -9,7 +9,7 @@ import streamlit as st
 from candidate_profile.validation import ProfileValidationError, validate_profile
 from dashboard_data import fetch_dashboard_metrics, fetch_jobs, fetch_source_health, fetch_market_insights
 from ingestion.database import connect_from_env, PersistenceError
-from matching.engine import match_job_to_candidate
+from matching.engine import match_job_to_candidate, market_priority
 
 st.set_page_config(page_title="Career Intelligence", page_icon="📊", layout="wide")
 st.markdown("""
@@ -82,6 +82,7 @@ try:
             country_code="" if country == "All" else country)
         source_health = fetch_source_health(connection)
         market = fetch_market_insights(connection)
+        jobs.sort(key=lambda item: market_priority(item)["rank"])
     finally:
         connection.close()
 except (PersistenceError, RuntimeError) as exc:
@@ -112,7 +113,7 @@ with tab_jobs:
             top[0].write(f"**{job['company']}** · {job.get('location_text') or 'Location not specified'}")
             top[1].caption(job.get("experience_level") or "Unspecified")
             labels = [str(item.get("category", "")).upper() for item in (job.get("category_assignments") or [])]
-            st.caption(" · ".join(labels + [str(job.get("work_arrangement") or "unspecified").title(), source_names]))
+            st.caption(" · ".join(labels + [str(job.get("work_arrangement") or "unspecified").title(), market_priority(job)["label"], source_names]))
             if profile:
                 result = match_job_to_candidate(profile, job)
                 if result["score"] is not None:
