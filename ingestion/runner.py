@@ -97,10 +97,9 @@ def run_jooble_sync(
             len(adapter_rejected) + processed["summary"]["records_rejected"]
             + persisted["records_rejected"]
         )
-        duplicate_total = (
-            processed["summary"]["source_duplicates"]
-            + processed["summary"]["cross_source_review_groups"]
-        )
+        # Cross-source fingerprint matches are review cases, not confirmed duplicates.
+        duplicate_total = processed["summary"]["source_duplicates"]
+        accepted_total = persisted["jobs_inserted"] + persisted["jobs_updated"]
         status = "partial" if rejected_total else "succeeded"
         finished_at = _utc_now()
         metrics = {
@@ -109,6 +108,8 @@ def run_jooble_sync(
             "provider_total_count": response.get("totalCount"),
             "persistence": persisted,
             "cross_source_review_groups": processed["summary"]["cross_source_review_groups"],
+            "records_persisted": accepted_total,
+            "records_rejected_by_persistence": persisted["records_rejected"],
         }
         cursor = connection.cursor()
         cursor.execute("""
@@ -132,7 +133,7 @@ def run_jooble_sync(
             "run_id": str(run_id),
             "status": status,
             "records_fetched": len(raw_jobs),
-            "records_accepted": processed["summary"]["records_accepted"],
+            "records_accepted": accepted_total,
             "records_rejected": rejected_total,
             "duplicates_found": duplicate_total,
             "adapter_rejected": adapter_rejected,
