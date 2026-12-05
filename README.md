@@ -135,18 +135,14 @@ We are developing the platform in stages so that each part can be tested before 
 
 ```text
 Career-Intelligence-Tool/
-├── .github/
-│   └── workflows/          # Automated test workflow
-├── classification/
-│   ├── __init__.py
-│   └── rules.py             # Initial job classification logic
-├── database/
-│   └── schema.sql           # Initial PostgreSQL schema
-├── docs/
-│   ├── requirements.md     # Formal product requirements
-│   └── classification-rules.md
-├── tests/
-│   └── test_classification.py
+├── .github/workflows/tests.yml
+├── candidate_profile/       # Candidate profile validation
+├── classification/          # Explainable job-category rules
+├── database/schema.sql      # Initial PostgreSQL schema
+├── docs/                    # Product, source and technical documentation
+├── examples/                # Fictional candidate profile
+├── ingestion/               # Jobicy prototype and Jooble adapter
+├── tests/                   # Unit tests for current modules
 └── README.md
 ```
 
