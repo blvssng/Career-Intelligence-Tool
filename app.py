@@ -39,7 +39,8 @@ with st.sidebar:
     category = st.selectbox("Career area", ["All", "analytics", "engineering", "science", "bi"])
     level = st.selectbox("Experience level", ["All", "internship", "graduate", "entry", "junior", "associate", "intermediate", "senior", "lead", "principal", "manager"])
     arrangement = st.selectbox("Work arrangement", ["All", "remote", "hybrid", "onsite", "unspecified"])
-    country = st.selectbox("Country", ["All", "ZA", "US", "GB", "DE", "NL", "IE", "CA", "AU"])
+    remote_scope = st.selectbox("Remote scope", ["All", "worldwide", "country", "region", "listed_countries", "unspecified"])
+    country = st.text_input("Country code (optional)", max_chars=2, placeholder="ZA, US, GB…").strip().upper()
     st.divider()
     st.subheader("Candidate profile")
     profile_file = st.file_uploader("Upload your profile JSON", type=["json"])
@@ -79,7 +80,8 @@ try:
             category="" if category == "All" else category,
             experience_level="" if level == "All" else level,
             work_arrangement="" if arrangement == "All" else arrangement,
-            country_code="" if country == "All" else country)
+            remote_scope="" if remote_scope == "All" else remote_scope,
+            country_code=country)
         source_health = fetch_source_health(connection)
         market = fetch_market_insights(connection)
         jobs.sort(key=lambda item: market_priority(item)["rank"])
@@ -126,6 +128,8 @@ with tab_jobs:
             with st.expander("Vacancy details and evidence"):
                 st.write(job.get("description") or "No description supplied.")
                 st.write(f"**Remote scope:** {job.get('remote_scope') or 'unspecified'}")
+                eligible_countries = job.get("eligible_country_codes") or []
+                st.write(f"**Explicit eligible countries:** {', '.join(eligible_countries) if eligible_countries else 'Not supplied by source'}")
                 if job.get("work_authorisation_notes"):
                     st.write(f"**Work authorisation:** {job['work_authorisation_notes']}")
                 st.write(f"**Structured skills:** {', '.join(item.get('name', '') for item in job.get('job_skills') or []) or 'Not structured by source'}")
