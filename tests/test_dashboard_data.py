@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import MagicMock
-from dashboard_data import fetch_dashboard_metrics, fetch_jobs, fetch_source_health
+from dashboard_data import fetch_dashboard_metrics, fetch_jobs, fetch_source_health, fetch_market_insights
 
 class DashboardDataTests(unittest.TestCase):
     def test_fetch_jobs_builds_parameterized_filters(self):
@@ -38,6 +38,16 @@ class DashboardDataTests(unittest.TestCase):
         connection = MagicMock()
         connection.cursor.return_value = cursor
         self.assertEqual(fetch_source_health(connection), [])
+        cursor.close.assert_called_once()
+
+    def test_market_insights_returns_all_aggregate_sections(self):
+        cursor = MagicMock()
+        cursor.fetchall.return_value = []
+        connection = MagicMock()
+        connection.cursor.return_value = cursor
+        result = fetch_market_insights(connection)
+        self.assertEqual(set(result), {"categories", "countries", "experience", "skills", "weekly_postings"})
+        self.assertEqual(cursor.execute.call_count, 5)
         cursor.close.assert_called_once()
 
     def test_fetch_metrics_maps_tuple_row(self):
