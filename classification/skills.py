@@ -30,7 +30,7 @@ SKILL_CATALOG = {
 }
 _REQUIRED = re.compile(r"\b(required|must[- ]have|essential|minimum requirements?|you will need|strong (?:knowledge|proficiency|experience)|proficient in|requirements? include|experience with|experience in)\b", re.I)
 _PREFERRED = re.compile(r"\b(preferred|nice to have|desirable|bonus|advantageous|ideally|would be a plus)\b", re.I)
-_NOT_REQUIRED = re.compile(r"\\b(not required|not essential|not mandatory|optional)\\b", re.I)
+_NOT_REQUIRED = re.compile(r"\b(not required|not essential|not mandatory|optional)\b", re.I)
 
 
 def _normalised(value: str) -> str:
