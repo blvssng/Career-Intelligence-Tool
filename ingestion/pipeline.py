@@ -24,8 +24,10 @@ def process_job_records(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
     rejected: list[dict[str, str]] = []
     source_duplicates: list[dict[str, str]] = []
     seen_source_keys: set[tuple[str, str]] = set()
+    records_received = 0
 
     for index, raw in enumerate(records):
+        records_received += 1
         try:
             job = normalise_job_record(raw)
         except (JobRecordError, TypeError, ValueError) as exc:
@@ -84,7 +86,7 @@ def process_job_records(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
         "source_duplicates": source_duplicates,
         "cross_source_review": cross_source_review,
         "summary": {
-            "records_received": len(records) if hasattr(records, "__len__") else None,
+            "records_received": records_received,
             "records_accepted": len(accepted),
             "records_rejected": len(rejected),
             "source_duplicates": len(source_duplicates),
