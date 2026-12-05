@@ -119,7 +119,7 @@ def run_jooble_sync(
             WHERE id=%s
         """, (
             status, finished_at, len(raw_jobs),
-            processed["summary"]["records_accepted"], rejected_total,
+            accepted_total, rejected_total,
             duplicate_total, json.dumps(metrics), run_id,
         ))
         cursor.execute("""
