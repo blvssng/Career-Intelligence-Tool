@@ -40,16 +40,11 @@ Where the source does not clearly state eligibility, retain `unknown`; do not in
 
 ## Initial implementation decision
 
-Start with **Jobicy**, then add **We Work Remotely** after the first adapter and tests are working.
+Start with **Jooble for South African discovery**, once a free country-specific key is obtained and its reuse/display terms are confirmed. The adapter is implemented but has only been tested with mocked responses; live API access is not yet verified.
 
-Why this order:
+Jobicy must remain disabled for public aggregation until its fair-use restriction is resolved in writing or through a documented terms review. We Work Remotely remains a later candidate pending a terms review.
 
-1. Jobicy provides structured JSON without requiring a key or payment for the public feed.
-2. Its API is designed for job-discovery products and allows storage and processing subject to attribution and fair-use conditions.
-3. We Work Remotely provides a simple public RSS feed that can be integrated using Python's standard XML tooling or a small RSS dependency.
-4. Keeping source adapters separate means a failure or terms change at one provider will not stop other sources from syncing.
-
-These first integrations are remote-job sources, not a complete feed of every South African, US, UK or European vacancy. We will add country-specific sources as their access conditions are verified.
+Keeping source adapters separate means a failure or terms change at one provider will not stop other sources from syncing. These sources do not provide complete coverage of every South African, US, UK or European vacancy, so coverage limitations must be visible.
 
 ## Ingestion and data-handling requirements
 
