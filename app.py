@@ -136,7 +136,8 @@ with tab_jobs:
                 st.write(f"**Explicit eligible countries:** {', '.join(eligible_countries) if eligible_countries else 'Not supplied by source'}")
                 if job.get("work_authorisation_notes"):
                     st.write(f"**Work authorisation:** {job['work_authorisation_notes']}")
-                st.write(f"**Structured skills:** {', '.join(item.get('name', '') for item in job.get('job_skills') or []) or 'Not structured by source'}")
+                skill_labels = [f"{item.get('name', '')} ({item.get('requirement_type', 'mentioned')})" for item in job.get('job_skills') or []]
+                st.write(f"**Structured skills:** {', '.join(skill_labels) or 'Not structured by source'}")
                 for source in sources:
                     if source.get("url"):
                         st.markdown(f"[Open original listing — {source.get('name', 'source')}]({source['url']})")
