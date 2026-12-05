@@ -10,6 +10,7 @@ from collections import defaultdict
 from typing import Any, Iterable
 
 from classification.rules import classify_job
+from classification.experience import infer_experience_level
 from classification.skills import extract_job_skills
 from ingestion.canonical import JobRecordError, normalise_job_record
 
@@ -56,6 +57,8 @@ def process_job_records(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
             }
             for item in categories
         ]
+        if job.get("experience_level") == "unspecified":
+            job["experience_level"] = infer_experience_level(job)
         job["job_skills"] = extract_job_skills(job.get("description") or "")
         accepted.append(job)
 
