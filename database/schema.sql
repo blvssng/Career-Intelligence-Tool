@@ -212,3 +212,23 @@ CREATE TABLE pipeline_runs (
  error_summary TEXT,
  metrics JSONB NOT NULL DEFAULT '{}'::jsonb
 );
+
+
+-- Cross-source fingerprint matches are retained as durable human-review cases.
+-- A fingerprint is a review hint, never a unique job identity or auto-merge key.
+CREATE TABLE job_duplicate_review_cases (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ content_fingerprint TEXT NOT NULL UNIQUE,
+ reason TEXT NOT NULL,
+ matched_job_ids UUID[] NOT NULL,
+ matched_sources JSONB NOT NULL DEFAULT '[]'::jsonb,
+ status TEXT NOT NULL DEFAULT 'open'
+   CHECK (status IN ('open','in_review','resolved','dismissed')),
+ resolution_notes TEXT,
+ first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ resolved_at TIMESTAMPTZ,
+ CHECK (cardinality(matched_job_ids) >= 2)
+);
+CREATE INDEX idx_job_duplicate_review_cases_status
+ ON job_duplicate_review_cases(status, last_seen_at DESC);
