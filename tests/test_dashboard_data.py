@@ -9,7 +9,7 @@ class DashboardDataTests(unittest.TestCase):
         connection = MagicMock()
         connection.cursor.return_value = cursor
         self.assertEqual(fetch_jobs(connection, search="data analyst", category="analytics",
-            experience_level="junior", work_arrangement="remote", country_code="ZA", limit=50), [])
+            experience_level="junior", work_arrangement="remote", remote_scope="worldwide", country_code="ZA", limit=50), [])
         sql, params = cursor.execute.call_args.args
         self.assertIn("ILIKE %s", sql)
         self.assertIn("cat.code=%s", sql)
@@ -21,6 +21,13 @@ class DashboardDataTests(unittest.TestCase):
         for value in (0, 1001, True, "10"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 fetch_jobs(connection, limit=value)
+        connection.cursor.assert_not_called()
+
+    def test_fetch_jobs_rejects_invalid_country_code(self):
+        connection = MagicMock()
+        for value in ("Z", "ZAF", "1A"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                fetch_jobs(connection, country_code=value)
         connection.cursor.assert_not_called()
 
     def test_fetch_jobs_surfaces_database_error(self):
