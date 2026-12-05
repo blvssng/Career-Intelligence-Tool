@@ -46,6 +46,10 @@ with st.sidebar:
     profile_file = st.file_uploader("Upload your profile JSON", type=["json"])
     st.warning("Privacy note: on a hosted dashboard, an uploaded CV is transmitted to and processed by the hosting server. Do not upload a real CV or sensitive personal details to a public demo; use a sanitised profile or run the app locally.")
 
+if country and (len(country) != 2 or not country.isascii() or not country.isalpha()):
+    st.sidebar.warning("Enter a two-letter country code, or leave this blank for all countries.")
+    country = ""
+
 profile = None
 if profile_file is not None:
     try:
