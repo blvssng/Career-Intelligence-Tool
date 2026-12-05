@@ -16,7 +16,7 @@ The persistence layer uses Python DB-API 2.0. The PostgreSQL driver is optional 
 
 1. Create a PostgreSQL database using a local or free hosted PostgreSQL service.
 2. Apply `database/schema.sql` to a new database.
-3. Apply the migrations in order when upgrading an existing database: `001_allow_fingerprint_review.sql`, then `002_source_sync_tracking.sql`.
+3. Apply the migrations in order when upgrading an existing database: `001_allow_fingerprint_review.sql`, `002_source_sync_tracking.sql`, then `003_duplicate_review_cases.sql`.
 4. Install the optional driver:
 
    ```bash
@@ -39,9 +39,12 @@ Use GitHub Actions or hosting-provider secrets for deployed environments. Never 
 - Reprocessing a raw record updates its linked canonical job instead of inserting another one.
 - A content fingerprint is a similarity hint, not a unique key.
 - Cross-source fingerprint matches remain separate records for human review. They are not automatically merged.
+- Each cross-source match group is upserted into `job_duplicate_review_cases`, with its fingerprint, reason, matched job IDs and source references. The case status can be tracked as `open`, `in_review`, `resolved` or `dismissed`.
+- Repeated syncs refresh the existing review case rather than creating duplicate queue entries.
 - Category assignments are upserted by job, category and classifier version.
 - A batch commits as one transaction; an unexpected database error rolls back the batch.
 - A record without a description is retained in `raw_job_records` with `processing_status='rejected'` and an explanatory error.
+- Pipeline `records_accepted` counts only canonical jobs successfully inserted or updated. Records rejected during adapter, processing or persistence stages are counted as rejected. Fingerprint review groups are reported separately from exact source-ID duplicates.
 
 ## Verification boundaries
 
