@@ -15,9 +15,9 @@ class PersistenceError(RuntimeError):
     """Raised when a batch cannot be safely persisted."""
 
 
-def connect_from_env():
-    """Create a psycopg connection using DATABASE_URL."""
-    database_url = os.environ.get("DATABASE_URL", "").strip()
+def connect_from_env(database_url: str | None = None):
+    """Create a psycopg connection from an explicit URL or DATABASE_URL."""
+    database_url = (database_url or os.environ.get("DATABASE_URL", "")).strip()
     if not database_url:
         raise PersistenceError("DATABASE_URL is not configured")
     try:
