@@ -126,7 +126,7 @@ We are developing the platform in stages so that each part can be tested before 
 | **5. Data engineering pipeline** | Validate, classify, detect duplicates and persist vacancies | <badge color="success">Implemented and tested against PostgreSQL 16 in CI</badge> |
 | **6. Daily automation** | Schedule refreshes and monitor source health | <badge color="warning">Opt-in workflow prepared; secrets and source approval pending</badge> |
 | **7. Candidate matching** | Compare vacancies with skills, experience and preferences | <badge color="success">Deterministic baseline implemented and tested</badge> |
-| **8. Dashboard and insights** | Build job discovery, application tracking and market analytics | Planned |
+| **8. Dashboard and insights** | Build job discovery, session-based saved jobs, CSV tracker export and source health | <badge color="success">Initial Streamlit dashboard committed; market analytics next</badge> |
 | **9. Cloud deployment** | Deploy the platform and verify scheduled operation | Planned |
 
 ---
@@ -158,7 +158,7 @@ The repository currently includes:
 - An initial candidate-profile structure validator, fictional sample profile and tests for evidence references, categories, dates and preferences.
 - A GitHub Actions workflow configured to run the Python tests.
 
-The Jooble and development-only Jobicy adapters, canonical normalisation, batch classification, duplicate review, PostgreSQL persistence code and Jooble sync runner are implemented. A first deterministic candidate-matching engine now compares explicit candidate skills, category targets and experience preferences with vacancy evidence, while assessing geographic eligibility separately; see [Phase 4 matching design](docs/phase-4-matching.md). The runner records successful, partial and failed syncs, and does not deactivate existing jobs when a source request fails. PostgreSQL persistence now has automated integration tests against a real PostgreSQL 16 service in GitHub Actions, in addition to DB-API unit tests. Jooble live access still requires a user-created API key and a final terms/reuse check. Jobicy remains disabled for public aggregation pending permission review. Daily scheduling, the matching engine and dashboard are not yet implemented.
+The Jooble and development-only Jobicy adapters, canonical normalisation, batch classification, duplicate review, PostgreSQL persistence code and Jooble sync runner are implemented. A first deterministic candidate-matching engine now compares explicit candidate skills, category targets and experience preferences with vacancy evidence, while assessing geographic eligibility separately; see [Phase 4 matching design](docs/phase-4-matching.md). The runner records successful, partial and failed syncs, and does not deactivate existing jobs when a source request fails. PostgreSQL persistence now has automated integration tests against a real PostgreSQL 16 service in GitHub Actions, in addition to DB-API unit tests. Jooble live access still requires a user-created API key and a final terms/reuse check. Jobicy remains disabled for public aggregation pending permission review. Daily live collection and hosted deployment are not yet active. The first dashboard is implemented but requires a configured database. Candidate matching has a deterministic baseline.
 
 ## Project principles
 
