@@ -7,7 +7,7 @@ The ingestion service now connects source collection, pure processing and Postgr
 1. `process_job_records` validates and classifies source-adapter records.
 2. `persist_processed_batch` writes raw source payloads, canonical jobs, source links and category assignments in one transaction.
 3. `ingest_records` joins processing and persistence for supplied records.
-4. `run_jooble_sync` fetches one Jooble results page, normalises each listing, persists accepted records and records a `pipeline_runs` history entry.
+4. `run_jooble_sync` fetches up to five Jooble result pages per run by default (configurable, with a hard cap), stops when the provider total or a short page is reached, normalises listings, persists accepted records and records a `pipeline_runs` history entry.
 5. The runner updates `job_sources.last_checked_at`, `last_successful_sync_at` and `last_error` so source health is visible.
 
 The persistence layer uses Python DB-API 2.0. The PostgreSQL driver is optional so the core test suite can run without a database server.
@@ -44,6 +44,7 @@ Use GitHub Actions or hosting-provider secrets for deployed environments. Never 
 - Category assignments are upserted by job, category and classifier version.
 - A batch commits as one transaction; an unexpected database error rolls back the batch.
 - A record without a description is retained in `raw_job_records` with `processing_status='rejected'` and an explanatory error.
+- Jooble pagination is bounded to five API calls per daily run by default to conserve the free country-key quota; `max_pages` can be configured up to 20 for controlled/manual runs.
 - Pipeline `records_accepted` counts only canonical jobs successfully inserted or updated. Records rejected during adapter, processing or persistence stages are counted as rejected. Fingerprint review groups are reported separately from exact source-ID duplicates.
 
 ## Verification boundaries
