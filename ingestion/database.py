@@ -152,11 +152,16 @@ def persist_processed_batch(connection, batch: dict[str, Any]) -> dict[str, int]
 
             persisted_job_ids[(job["source_name"].casefold(), job["source_external_id"])] = job_id
 
+            classifier_groups: dict[tuple[str, str], set[int]] = {}
             for assignment in job.get("category_assignments", []):
                 category_id = _one(
                     cursor, "SELECT id FROM job_categories WHERE code=%s",
                     (assignment["category"],),
                 )
+                classifier_key = (
+                    assignment["classifier_name"], assignment["classifier_version"]
+                )
+                classifier_groups.setdefault(classifier_key, set()).add(category_id)
                 cursor.execute("""
                     INSERT INTO job_category_assignments
                         (job_id, category_id, confidence, evidence, classifier_name,
@@ -166,11 +171,30 @@ def persist_processed_batch(connection, batch: dict[str, Any]) -> dict[str, int]
                     DO UPDATE SET confidence=EXCLUDED.confidence,
                         evidence=EXCLUDED.evidence,
                         classifier_name=EXCLUDED.classifier_name,
-                        review_status=EXCLUDED.review_status, classified_at=now()
+                        review_status=CASE
+                            WHEN job_category_assignments.review_status IN ('accepted', 'rejected')
+                            THEN job_category_assignments.review_status
+                            ELSE EXCLUDED.review_status
+                        END,
+                        classified_at=now()
                 """, (
                     job_id, category_id, assignment["confidence"],
                     json.dumps(assignment["evidence"]), assignment["classifier_name"],
                     assignment["classifier_version"], assignment["review_status"],
+                ))
+
+            # Refresh machine-generated assignments without erasing human decisions.
+            # An empty result still clears stale, unreviewed assignments from this
+            # deterministic classifier/version.
+            classifier_groups.setdefault(("deterministic_phrase_rules", "1.0"), set())
+            for (classifier_name, classifier_version), category_ids in classifier_groups.items():
+                cursor.execute("""
+                    DELETE FROM job_category_assignments
+                    WHERE job_id=%s AND classifier_name=%s AND classifier_version=%s
+                      AND review_status IN ('unreviewed', 'needs_review')
+                      AND NOT (category_id = ANY(%s::smallint[]))
+                """, (
+                    job_id, classifier_name, classifier_version, sorted(category_ids)
                 ))
 
             if "job_skills" in job:
