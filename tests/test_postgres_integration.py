@@ -143,6 +143,49 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
         self.assertEqual(matched_count, 2)
         self.assertEqual(self._count("jobs"), 2)
 
+    def test_source_update_removes_stale_unreviewed_category_assignments(self):
+        persist_processed_batch(self.connection, {"accepted": [job()]})
+        self.assertEqual(self._count("job_category_assignments"), 1)
+
+        persist_processed_batch(
+            self.connection,
+            {"accepted": [job(category_assignments=[])]},
+        )
+        self.assertEqual(self._count("job_category_assignments"), 0)
+
+    def test_source_update_preserves_human_reviewed_category_assignments(self):
+        persist_processed_batch(self.connection, {"accepted": [job()]})
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                "UPDATE job_category_assignments SET review_status='accepted'"
+            )
+        self.connection.commit()
+
+        engineering = {
+            "category": "engineering",
+            "confidence": 0.75,
+            "evidence": {"responsibilities": ["build data pipelines"]},
+            "classifier_name": "deterministic_phrase_rules",
+            "classifier_version": "1.0",
+            "review_status": "unreviewed",
+        }
+        persist_processed_batch(
+            self.connection,
+            {"accepted": [job(category_assignments=[engineering])]},
+        )
+        with self.connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT cat.code, assignment.review_status
+                FROM job_category_assignments assignment
+                JOIN job_categories cat ON cat.id=assignment.category_id
+                ORDER BY cat.code
+            """)
+            assignments = dict(cursor.fetchall())
+        self.assertEqual(assignments, {
+            "analytics": "accepted",
+            "engineering": "unreviewed",
+        })
+
     def test_database_failure_rolls_back_all_records(self):
         bad = job(category_assignments=[{
             "category": "not-a-real-category", "confidence": 0.8,
