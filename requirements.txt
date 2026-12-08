@@ -1,0 +1,3 @@
+# Streamlit Community Cloud reads this root requirements file.
+-r requirements-app.txt
+-r requirements-db.txt

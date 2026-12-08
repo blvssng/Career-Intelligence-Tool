@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from ingestion.database import PersistenceError, connect_from_env, persist_processed_batch
 
@@ -119,6 +119,14 @@ class DatabasePersistenceTests(unittest.TestCase):
         self.assertTrue(any(item.startswith("UPDATE jobs SET") for item in sql))
         self.assertFalse(any(item.startswith("INSERT INTO jobs") for item in sql))
 
+    def test_classifier_refresh_preserves_human_review_status_in_upsert(self):
+        conn = FakeConnection(existing_link=("existing-job-id",))
+        persist_processed_batch(conn, {"accepted": [valid_job()]})
+        sql = [item[0] for item in conn.calls]
+        self.assertTrue(any("DELETE FROM job_category_assignments" in item for item in sql))
+        upsert = next(item for item in sql if "INSERT INTO job_category_assignments" in item)
+        self.assertIn("WHEN job_category_assignments.review_status IN ('accepted', 'rejected')", upsert)
+
     def test_empty_description_is_kept_as_rejected_raw_record(self):
         conn = FakeConnection()
         result = persist_processed_batch(conn, {"accepted": [valid_job(description=" ")]})
@@ -156,6 +164,14 @@ class DatabasePersistenceTests(unittest.TestCase):
         self.assertEqual(conn.commits, 0)
         self.assertEqual(conn.rollbacks, 1)
         self.assertTrue(conn.cursor_instance.closed)
+
+    def test_explicit_database_url_connects_without_environment_variable(self):
+        driver = Mock()
+        connection = object()
+        driver.connect.return_value = connection
+        with patch.dict(os.environ, {}, clear=True), patch.dict("sys.modules", {"psycopg": driver}):
+            self.assertIs(connect_from_env("postgresql://example/db"), connection)
+        driver.connect.assert_called_once_with("postgresql://example/db")
 
     def test_missing_database_url_fails_before_driver_import(self):
         with patch.dict(os.environ, {}, clear=True):

@@ -15,9 +15,9 @@ class PersistenceError(RuntimeError):
     """Raised when a batch cannot be safely persisted."""
 
 
-def connect_from_env():
-    """Create a psycopg connection using DATABASE_URL."""
-    database_url = os.environ.get("DATABASE_URL", "").strip()
+def connect_from_env(database_url: str | None = None):
+    """Create a psycopg connection from an explicit URL or DATABASE_URL."""
+    database_url = (database_url or os.environ.get("DATABASE_URL", "")).strip()
     if not database_url:
         raise PersistenceError("DATABASE_URL is not configured")
     try:
@@ -152,11 +152,16 @@ def persist_processed_batch(connection, batch: dict[str, Any]) -> dict[str, int]
 
             persisted_job_ids[(job["source_name"].casefold(), job["source_external_id"])] = job_id
 
+            classifier_groups: dict[tuple[str, str], set[int]] = {}
             for assignment in job.get("category_assignments", []):
                 category_id = _one(
                     cursor, "SELECT id FROM job_categories WHERE code=%s",
                     (assignment["category"],),
                 )
+                classifier_key = (
+                    assignment["classifier_name"], assignment["classifier_version"]
+                )
+                classifier_groups.setdefault(classifier_key, set()).add(category_id)
                 cursor.execute("""
                     INSERT INTO job_category_assignments
                         (job_id, category_id, confidence, evidence, classifier_name,
@@ -166,12 +171,52 @@ def persist_processed_batch(connection, batch: dict[str, Any]) -> dict[str, int]
                     DO UPDATE SET confidence=EXCLUDED.confidence,
                         evidence=EXCLUDED.evidence,
                         classifier_name=EXCLUDED.classifier_name,
-                        review_status=EXCLUDED.review_status, classified_at=now()
+                        review_status=CASE
+                            WHEN job_category_assignments.review_status IN ('accepted', 'rejected')
+                            THEN job_category_assignments.review_status
+                            ELSE EXCLUDED.review_status
+                        END,
+                        classified_at=now()
                 """, (
                     job_id, category_id, assignment["confidence"],
                     json.dumps(assignment["evidence"]), assignment["classifier_name"],
                     assignment["classifier_version"], assignment["review_status"],
                 ))
+
+            # Refresh machine-generated assignments without erasing human decisions.
+            # An empty result still clears stale, unreviewed assignments from this
+            # deterministic classifier/version.
+            classifier_groups.setdefault(("deterministic_phrase_rules", "1.0"), set())
+            for (classifier_name, classifier_version), category_ids in classifier_groups.items():
+                cursor.execute("""
+                    DELETE FROM job_category_assignments
+                    WHERE job_id=%s AND classifier_name=%s AND classifier_version=%s
+                      AND review_status IN ('unreviewed', 'needs_review')
+                      AND NOT (category_id = ANY(%s::smallint[]))
+                """, (
+                    job_id, classifier_name, classifier_version, sorted(category_ids)
+                ))
+
+            if "job_skills" in job:
+                cursor.execute("DELETE FROM job_skills WHERE job_id=%s", (job_id,))
+                for skill in job.get("job_skills", []):
+                    skill_id = _one(cursor, """
+                        INSERT INTO skills (name, normalized_name)
+                        VALUES (%s, %s)
+                        ON CONFLICT (normalized_name) DO UPDATE SET name=EXCLUDED.name
+                        RETURNING id
+                    """, (skill["name"], skill["normalized_name"]))
+                    cursor.execute("""
+                        INSERT INTO job_skills
+                            (job_id, skill_id, requirement_type, evidence,
+                             extraction_method, extraction_version)
+                        VALUES (%s, %s, %s, %s, %s, %s)
+                        ON CONFLICT (job_id, skill_id, requirement_type, extraction_version)
+                        DO UPDATE SET evidence=EXCLUDED.evidence,
+                            extraction_method=EXCLUDED.extraction_method
+                    """, (job_id, skill_id, skill["requirement_type"],
+                          skill.get("evidence"), skill["extraction_method"],
+                          skill["extraction_version"]))
 
             cursor.execute("""
                 UPDATE raw_job_records SET processing_status='processed',
