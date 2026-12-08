@@ -26,7 +26,7 @@ Neon is a good first fit for this small PostgreSQL prototype because it offers a
 
 1. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) with GitHub.
 2. Create an app from this repository.
-3. Select branch `phase-4/explainable-matching` and main file `app.py` (or the reviewed deployment branch after merge).
+3. Select branch `main` and main file `app.py`. Phase 4 has been merged into `main`; do not deploy the retired feature branch.
 4. The root `requirements.txt` includes the optional dashboard and PostgreSQL dependencies.
 5. In the app's Secrets settings, add:
 
@@ -60,7 +60,7 @@ Do not enable Jobicy for public aggregation until the permission review is compl
 
 - [ ] Neon database created on the free plan.
 - [ ] Schema and migrations applied.
-- [ ] Streamlit Community Cloud app created from the reviewed branch.
+- [ ] Streamlit Community Cloud app created from `main` with `app.py` as the entrypoint.
 - [ ] DATABASE_URL stored in Streamlit app secrets.
 - [ ] Dashboard can connect and reports an empty database honestly.
 - [ ] Jooble key obtained and terms reviewed.
