@@ -17,6 +17,9 @@ CREATE TABLE job_sources (
  base_url TEXT,
  terms_url TEXT,
  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+ last_checked_at TIMESTAMPTZ,
+ last_successful_sync_at TIMESTAMPTZ,
+ last_error TEXT,
  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -72,7 +75,8 @@ CREATE TABLE jobs (
  CHECK (salary_max IS NULL OR salary_max >= 0),
  CHECK (salary_min IS NULL OR salary_max IS NULL OR salary_max >= salary_min)
 );
-CREATE UNIQUE INDEX uq_jobs_fingerprint ON jobs(content_fingerprint) WHERE content_fingerprint IS NOT NULL;
+-- Fingerprints are review hints, not unique identities. Do not auto-merge cross-source matches.
+CREATE INDEX idx_jobs_fingerprint ON jobs(content_fingerprint) WHERE content_fingerprint IS NOT NULL;
 CREATE INDEX idx_jobs_country_posted ON jobs(country_code, posted_at DESC);
 CREATE INDEX idx_jobs_experience ON jobs(experience_level);
 CREATE INDEX idx_jobs_active_posted ON jobs(is_active, posted_at DESC);
@@ -208,3 +212,23 @@ CREATE TABLE pipeline_runs (
  error_summary TEXT,
  metrics JSONB NOT NULL DEFAULT '{}'::jsonb
 );
+
+
+-- Cross-source fingerprint matches are retained as durable human-review cases.
+-- A fingerprint is a review hint, never a unique job identity or auto-merge key.
+CREATE TABLE job_duplicate_review_cases (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ content_fingerprint TEXT NOT NULL UNIQUE,
+ reason TEXT NOT NULL,
+ matched_job_ids UUID[] NOT NULL,
+ matched_sources JSONB NOT NULL DEFAULT '[]'::jsonb,
+ status TEXT NOT NULL DEFAULT 'open'
+   CHECK (status IN ('open','in_review','resolved','dismissed')),
+ resolution_notes TEXT,
+ first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ resolved_at TIMESTAMPTZ,
+ CHECK (cardinality(matched_job_ids) >= 2)
+);
+CREATE INDEX idx_job_duplicate_review_cases_status
+ ON job_duplicate_review_cases(status, last_seen_at DESC);
