@@ -60,6 +60,27 @@ class ClassificationTests(unittest.TestCase):
     def test_low_evidence_category_is_not_returned(self):
         self.assertEqual(self.categories("Analyst", "Works with data."), set())
 
+    def test_description_mentions_are_not_misreported_as_required_skills(self):
+        result = classify_job(
+            "Data Analyst",
+            "Analyse datasets. Excel is mentioned in a historical example.",
+        )
+        analytics = next(item for item in result if item.category == "analytics")
+        self.assertEqual(analytics.evidence["skills"], ())
+
+    def test_negated_responsibilities_and_skills_are_not_positive_evidence(self):
+        found = self.categories(
+            "Software Engineer",
+            "Not responsible for building data pipelines. No machine learning models are developed.",
+            ["Power BI is not required"],
+        )
+        self.assertEqual(found, set())
+
+    def test_explicit_required_skills_are_counted(self):
+        result = classify_job("Analyst", "Develop dashboards for business users.", ["Power BI", "DAX"])
+        bi = next(item for item in result if item.category == "bi")
+        self.assertEqual(set(bi.evidence["skills"]), {"power bi", "dax"})
+
 
 if __name__ == "__main__":
     unittest.main()

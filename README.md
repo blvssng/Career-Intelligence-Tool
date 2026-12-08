@@ -32,7 +32,7 @@ We will distinguish genuinely global remote roles from country- or region-restri
 
 ## Phase 2: Job source strategy
 
-The first source candidates are Jobicy (public remote-jobs API) and We Work Remotely (public RSS feeds). Both provide ways to access listings without a paid subscription, subject to their attribution, linking and fair-use requirements. We will add sources one at a time, test their data quality and preserve links to the original vacancy.
+The initial South African source candidate is Jooble's country-specific API, subject to obtaining a free API key and confirming its reuse/display terms. A Jooble adapter exists, but live access has not been verified. Jobicy has a development-only prototype and must remain disabled for public aggregation until written permission or a clear terms review confirms the intended use is allowed. We Work Remotely is a later RSS candidate, pending its terms and attribution review. We will enable sources one at a time and preserve links to original vacancies.
 
 See [Job Source Strategy](docs/source-strategy.md) for the source evaluation, access conditions, geographic rules and integration decisions. Provider terms and free-tier limits will be rechecked before deployment.
 
@@ -135,18 +135,14 @@ We are developing the platform in stages so that each part can be tested before 
 
 ```text
 Career-Intelligence-Tool/
-├── .github/
-│   └── workflows/          # Automated test workflow
-├── classification/
-│   ├── __init__.py
-│   └── rules.py             # Initial job classification logic
-├── database/
-│   └── schema.sql           # Initial PostgreSQL schema
-├── docs/
-│   ├── requirements.md     # Formal product requirements
-│   └── classification-rules.md
-├── tests/
-│   └── test_classification.py
+├── .github/workflows/tests.yml
+├── candidate_profile/       # Candidate profile validation
+├── classification/          # Explainable job-category rules
+├── database/schema.sql      # Initial PostgreSQL schema
+├── docs/                    # Product, source and technical documentation
+├── examples/                # Fictional candidate profile
+├── ingestion/               # Jobicy prototype and Jooble adapter
+├── tests/                   # Unit tests for current modules
 └── README.md
 ```
 
