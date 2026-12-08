@@ -1,0 +1,53 @@
+name: Daily job ingestion
+
+on:
+  schedule:
+    # 04:00 UTC is approximately 06:00 in South Africa (SAST).
+    # GitHub scheduled workflows are best-effort, not exact-time guarantees.
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: career-intelligence-daily-ingestion
+  cancel-in-progress: false
+
+jobs:
+  configuration-reminder:
+    if: ${{ vars.ENABLE_DAILY_INGESTION != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain how to enable scheduled ingestion
+        run: |
+          echo "::notice::Daily ingestion is not enabled. After configuring a permitted Jooble API key and a persistent PostgreSQL DATABASE_URL, set the repository variable ENABLE_DAILY_INGESTION to true."
+
+  ingest:
+    if: ${{ vars.ENABLE_DAILY_INGESTION == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
+      JOOBLE_API_BASE_URL: ${{ vars.JOOBLE_API_BASE_URL }}
+      JOOBLE_KEYWORDS: ${{ vars.JOOBLE_KEYWORDS }}
+      JOOBLE_LOCATION: ${{ vars.JOOBLE_LOCATION }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PostgreSQL driver
+        run: python -m pip install -r requirements-db.txt
+      - name: Check required secrets
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
+        run: |
+          test -n "$DATABASE_URL" || { echo "::error::Configure the DATABASE_URL repository secret."; exit 1; }
+          test -n "$JOOBLE_API_KEY" || { echo "::error::Configure the JOOBLE_API_KEY repository secret."; exit 1; }
+      - name: Run South African Jooble ingestion
+        run: python -m ingestion.runner
