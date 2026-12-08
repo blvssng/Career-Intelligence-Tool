@@ -6,6 +6,7 @@ on:
       - main
       - "quality/**"
       - "phase-3/**"
+      - "phase-4/**"
   pull_request:
     branches: [main]
 
@@ -24,7 +25,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Check Python syntax
-        run: python -m compileall -q candidate_profile classification ingestion tests
+        run: python -m compileall -q app.py dashboard_data.py candidate_profile classification ingestion matching scripts tests
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
@@ -57,3 +58,17 @@ jobs:
         run: python -m pip install -r requirements-db.txt
       - name: Run PostgreSQL integration tests
         run: python -m unittest discover -s tests -p 'test_postgres_integration.py' -v
+
+  dashboard-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dashboard dependency
+        run: python -m pip install -r requirements-app.txt
+      - name: Start Streamlit and verify health endpoint
+        run: python scripts/smoke_streamlit.py
